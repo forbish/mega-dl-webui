@@ -13,7 +13,7 @@ COPY public/ public/
 COPY healthcheck.js ./
 
 # -- Runtime stage --
-FROM gcr.io/distroless/nodejs24-debian13:nonroot@sha256:8beef58914f2d015cc01f24e8b004761363b7613163049cb7b751eb475cfe5a7
+FROM gcr.io/distroless/nodejs24-debian13:nonroot@sha256:205ca5a5517c7c6177471aa27774daa918e87e291796688877eded3b01e3f8b6
 
 LABEL org.opencontainers.image.title="mega-dl-webui" \
       org.opencontainers.image.description="Lightweight, self-hosted web UI for downloading shared files and folders from MEGA" \

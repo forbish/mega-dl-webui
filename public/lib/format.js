@@ -1,8 +1,8 @@
 export function formatBytes(bytes) {
-  if (bytes == null || !Number.isFinite(bytes) || bytes <= 0) return "0 B";
+  if (!Number.isFinite(bytes) || bytes <= 0) return "0 B";
   const units = ["B", "KB", "MB", "GB", "TB"];
   const i = Math.min(
-    Math.floor(Math.log(bytes) / Math.log(1024)),
+    Math.floor(Math.log(Math.max(bytes, 1)) / Math.log(1024)),
     units.length - 1,
   );
   const val = bytes / Math.pow(1024, i);
@@ -14,7 +14,7 @@ export function formatSpeed(bytesPerSec) {
 }
 
 export function formatDuration(ms) {
-  if (!ms || !isFinite(ms) || ms < 0) return "—";
+  if (!Number.isFinite(ms) || ms <= 0) return "—";
   const sec = Math.floor(ms / 1000);
   if (sec < 60) return `${sec}s`;
   const min = Math.floor(sec / 60);

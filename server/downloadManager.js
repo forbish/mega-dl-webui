@@ -1,6 +1,7 @@
 import { EventEmitter } from "node:events";
 import fs from "node:fs";
 import path from "node:path";
+import { pipeline } from "node:stream/promises";
 import { verify } from "megajs";
 import * as megaClient from "./megaClient.js";
 import { orderBy } from "natural-orderby";
@@ -20,6 +21,7 @@ export class DownloadManager extends EventEmitter {
     this.verifyDownloads = verifyDownloads;
     this.tasks = new Map();
     this.sessions = new Map();
+    this.activePaths = new Set();
     this.activeCount = 0;
     this.paused = false;
     this.queue = [];
@@ -31,15 +33,17 @@ export class DownloadManager extends EventEmitter {
 
   async enqueueFiles(fileIds) {
     const taskIds = [];
-    for (const id of fileIds) {
-      const megaNode = megaClient.getNodeById(id);
-      if (!megaNode) continue;
+    try {
+      for (const id of fileIds) {
+        const megaNode = megaClient.getNodeById(id);
+        if (!megaNode) continue;
 
-      const relativePath = megaClient.getNodePath(id);
-      await this._enqueueNode(id, megaNode, relativePath, taskIds);
+        const relativePath = megaClient.getNodePath(id);
+        await this._enqueueNode(id, megaNode, relativePath, taskIds);
+      }
+    } finally {
+      this._processQueue();
     }
-
-    this._processQueue();
     return taskIds;
   }
 
@@ -70,7 +74,8 @@ export class DownloadManager extends EventEmitter {
     const existing = this.tasks.get(id);
     if (
       existing &&
-      (existing.status === TASK_STATUS.PENDING ||
+      (existing._controller ||
+        existing.status === TASK_STATUS.PENDING ||
         existing.status === TASK_STATUS.DOWNLOADING ||
         existing.status === TASK_STATUS.PAUSED ||
         existing.status === TASK_STATUS.VERIFYING)
@@ -91,16 +96,15 @@ export class DownloadManager extends EventEmitter {
       startedAt: null,
       completedAt: null,
       _stream: null,
-      _existingStat: null,
     };
 
     const sessionId = extractSessionId(id);
     if (!this.sessions.has(sessionId)) this.sessions.set(sessionId, new Set());
     this.sessions.get(sessionId).add(id);
 
-    try {
-      const stat = fs.statSync(destPath);
-      if (stat.size >= megaNode.size) {
+    const stat = fs.statSync(destPath, { throwIfNoEntry: false });
+    if (stat) {
+      if (stat.isFile() && stat.size === megaNode.size) {
         task.status = TASK_STATUS.SKIPPED;
         task.bytesDownloaded = megaNode.size;
         task.completedAt = new Date().toISOString();
@@ -109,14 +113,8 @@ export class DownloadManager extends EventEmitter {
         taskIds.push(id);
         return;
       }
-    } catch { /* file doesn't exist — proceed */ }
-
-    const partPath = destPath + ".part";
-    try {
-      const stat = fs.statSync(partPath);
-      task._existingStat = stat;
-      task.bytesDownloaded = stat.size;
-    } catch { /* no .part file — start fresh */ }
+      throw new Error(`Destination already exists: ${task.name}`);
+    }
 
     this.tasks.set(id, task);
     this.queue.push(id);
@@ -127,8 +125,10 @@ export class DownloadManager extends EventEmitter {
   _processQueue() {
     if (this.paused) return;
     while (this.activeCount < this.maxConcurrent && this.queue.length > 0) {
-      const id = this.queue.shift();
+      const id = this.queue[0];
       const task = this.tasks.get(id);
+      if (task?._controller) return;
+      this.queue.shift();
       if (!task || task.status !== TASK_STATUS.PENDING) continue;
       this.activeCount++;
       this._downloadTask(task).finally(() => {
@@ -139,173 +139,119 @@ export class DownloadManager extends EventEmitter {
   }
 
   async _downloadTask(task) {
+    const controller = new AbortController();
+    const { signal } = controller;
+    task._controller = controller;
     task.status = TASK_STATUS.DOWNLOADING;
     task.startedAt = new Date().toISOString();
     this.emit("task:update", this._sanitizeTask(task));
 
-    const megaNode = megaClient.getNodeById(task.id);
-    if (!megaNode) {
-      task.status = TASK_STATUS.FAILED;
-      task.error = "MEGA node not found";
-      this.emit("task:update", this._sanitizeTask(task));
-      return;
-    }
-
-    let writeStream;
+    const partPath = task.destPath + ".part";
+    const paths = [task.destPath, partPath];
+    const available = paths.every((file) => !this.activePaths.has(file));
+    if (available) paths.forEach((file) => this.activePaths.add(file));
     try {
+      if (!available) throw new Error("Another download is using this destination");
+      const megaNode = megaClient.getNodeById(task.id);
+      if (!megaNode) throw new Error("MEGA node not found");
+      signal.throwIfAborted();
       fs.mkdirSync(path.dirname(task.destPath), { recursive: true });
+      const stat = fs.statSync(partPath, { throwIfNoEntry: false });
+      const shouldVerify = this.verifyDownloads && megaNode.key?.length === 32;
+      let completePart = stat?.size === task.size;
 
-      let start = 0;
-      let resume = false;
-
-      const partPath = task.destPath + ".part";
-      let stat = task._existingStat;
-      if (!stat) {
+      if (completePart && shouldVerify) {
+        task.bytesDownloaded = task.size;
         try {
-          stat = fs.statSync(partPath);
-        } catch { /* no .part file */ }
-      }
-
-      if (stat && stat.size >= megaNode.size) {
-        task.bytesDownloaded = megaNode.size;
-
-        let verified = true;
-        if (this.verifyDownloads && megaNode.key?.length === 32) {
-          try {
-            await this._verifyTask(task, megaNode, partPath);
-          } catch {
-            verified = false;
-          }
+          await this._verifyTask(task, megaNode, partPath, signal);
+        } catch (error) {
+          signal.throwIfAborted();
+          if (error.message !== "MAC verification failed") throw error;
+          completePart = false;
         }
-
-        if (task.status === TASK_STATUS.CANCELLED) throw new Error("cancelled");
-
-        if (verified) {
-          fs.renameSync(partPath, task.destPath);
-          task.status = TASK_STATUS.COMPLETED;
-          task.completedAt = new Date().toISOString();
-          console.log(`Completed: ${task.name}`);
-          task._stream = null;
-          this.emit("task:update", this._sanitizeTask(task));
-          this._tryCleanSession(task.id);
-          return;
+      }
+      if (!completePart) {
+        const start = stat?.size < task.size ? stat.size : 0;
+        await this._transferTask(task, megaNode, partPath, start, signal);
+        if (fs.statSync(partPath).size !== task.size) {
+          throw new Error("Downloaded file size does not match MEGA metadata");
         }
-
-        task.status = TASK_STATUS.DOWNLOADING;
-        task.bytesDownloaded = 0;
-        task.error = null;
-        this.emit("task:update", this._sanitizeTask(task));
-        console.log(`Removing corrupt .part for re-download: ${task.name}`);
-        try { fs.unlinkSync(partPath); } catch { /* already gone */ }
+        task.bytesDownloaded = task.size;
+        if (shouldVerify) await this._verifyTask(task, megaNode, partPath, signal);
       }
 
-      if (stat && stat.size > 0 && stat.size < megaNode.size) {
-        start = stat.size;
-        resume = true;
+      signal.throwIfAborted();
+      if (fs.statSync(task.destPath, { throwIfNoEntry: false })) {
+        throw new Error(`Destination already exists: ${task.name}`);
       }
-
-      const tracker = new ProgressTracker(megaNode.size);
-      task._tracker = tracker;
-
-      const handleRetries = (tries, error, cb) => {
-        if (tries >= this.retryCount) return cb(error);
-        setTimeout(() => {
-          if (task.status === TASK_STATUS.CANCELLED) return cb(new Error("cancelled"));
-          cb();
-        }, 1000 * Math.pow(2, tries));
-      };
-
-      const { stream } = megaClient.downloadFile(megaNode, {
-        start,
-        handleRetries,
-      });
-      task._stream = stream;
-
-      if (this.paused) {
-        stream.pause();
-      }
-
-      writeStream = fs.createWriteStream(
-        partPath,
-        resume ? { flags: "a" } : {},
-      );
-
-      console.log(`Downloading: ${task.name}`);
-
-      await new Promise((resolve, reject) => {
-        stream.on("progress", (info) => {
-          if (task.status === TASK_STATUS.CANCELLED || task.status === TASK_STATUS.PAUSED) return;
-          task.bytesDownloaded = info.bytesLoaded + start;
-          const update = tracker.update(task.bytesDownloaded);
-          if (update) {
-            task.speed = Math.round(update.speed);
-            this.emit("task:update", this._sanitizeTask(task));
-          }
-        });
-
-        stream.on("error", reject);
-        writeStream.on("error", reject);
-        writeStream.on("finish", resolve);
-
-        stream.pipe(writeStream);
-      });
-
-      task.bytesDownloaded = megaNode.size;
-      task.speed = 0;
-
-      if (this.verifyDownloads && megaNode.key?.length === 32) {
-        await this._verifyTask(task, megaNode, partPath);
-      }
-
-      if (task.status === TASK_STATUS.CANCELLED) throw new Error("cancelled");
-
       fs.renameSync(partPath, task.destPath);
       task.status = TASK_STATUS.COMPLETED;
+      task.bytesDownloaded = task.size;
       task.completedAt = new Date().toISOString();
       console.log(`Completed: ${task.name}`);
     } catch (err) {
-      task._stream?.destroy();
-      writeStream?.destroy();
-      if (task.status === TASK_STATUS.CANCELLED) return;
-      if (task.status !== TASK_STATUS.FAILED) {
+      if (!signal.aborted) {
         task.status = TASK_STATUS.FAILED;
         task.error = err.message;
         console.error(`Failed: ${task.name} - ${err.message}`);
       }
+    } finally {
+      if (available) paths.forEach((file) => this.activePaths.delete(file));
       task.speed = 0;
+      task._stream = null;
+      task._tracker = null;
+      task._controller = null;
+      if (!signal.aborted) this.emit("task:update", this._sanitizeTask(task));
+      this._tryCleanSession(task.id);
     }
-
-    task._stream = null;
-    this.emit("task:update", this._sanitizeTask(task));
-    this._tryCleanSession(task.id);
   }
 
-  async _verifyTask(task, megaNode, filePath) {
-    try {
-      task.status = TASK_STATUS.VERIFYING;
-      this.emit("task:update", this._sanitizeTask(task));
-      console.log(`Verifying: ${task.name}`);
-
-      const verifyStream = verify(megaNode.key);
-      const readStream = fs.createReadStream(filePath);
-      task._verifyStream = readStream;
-      await new Promise((resolve, reject) => {
-        readStream.on("error", reject);
-        verifyStream.on("error", reject);
-        verifyStream.on("finish", resolve);
-        readStream.pipe(verifyStream);
-      });
-      console.log(`Verified: ${task.name}`);
-    } catch (err) {
-      if (task.status !== TASK_STATUS.CANCELLED) {
-        task.status = TASK_STATUS.FAILED;
-        task.error = `Verification failed: ${err.message}`;
-        console.error(`Verification failed: ${task.name} - ${err.message}`);
+  async _transferTask(task, megaNode, partPath, start, signal) {
+    signal.throwIfAborted();
+    task.bytesDownloaded = start;
+    task.status = this.paused ? TASK_STATUS.PAUSED : TASK_STATUS.DOWNLOADING;
+    const tracker = new ProgressTracker(task.size);
+    tracker.reset(start);
+    task._tracker = tracker;
+    const { stream } = megaClient.downloadFile(megaNode, {
+      start,
+      handleRetries: (tries, error, callback) => {
+        if (signal.aborted || tries >= this.retryCount) return callback(error);
+        setTimeout(
+          () => callback(signal.aborted ? error : undefined),
+          1000 * 2 ** tries,
+        ).unref();
+      },
+    });
+    task._stream = stream;
+    stream.on("progress", ({ bytesLoaded }) => {
+      if (signal.aborted) return;
+      task.bytesDownloaded = bytesLoaded + start;
+      if (this.paused) return;
+      const progress = tracker.update(task.bytesDownloaded);
+      if (progress) {
+        task.speed = Math.round(progress.speed);
+        this.emit("task:update", this._sanitizeTask(task));
       }
-      throw err;
-    } finally {
-      task._verifyStream = null;
-    }
+    });
+    const transfer = pipeline(
+      stream,
+      fs.createWriteStream(partPath, { flags: start ? "a" : "w" }),
+      { signal },
+    );
+    if (this.paused) stream.pause();
+    this.emit("task:update", this._sanitizeTask(task));
+    await transfer;
+    task._stream = null;
+  }
+
+  async _verifyTask(task, megaNode, filePath, signal) {
+    task.status = TASK_STATUS.VERIFYING;
+    task.speed = 0;
+    this.emit("task:update", this._sanitizeTask(task));
+    signal.throwIfAborted();
+    const verifier = verify(megaNode.key);
+    await pipeline(fs.createReadStream(filePath), verifier, { signal });
   }
 
   cancelTask(id) {
@@ -319,31 +265,17 @@ export class DownloadManager extends EventEmitter {
     )
       return;
 
-    if (task._stream) {
-      task._stream.destroy(new Error("Download cancelled"));
-    }
-    if (task._verifyStream) {
-      task._verifyStream.destroy();
-    }
-
     task.status = TASK_STATUS.CANCELLED;
     task.speed = 0;
-    task._stream = null;
-    task._verifyStream = null;
+    if (task._controller) task._controller.abort();
+    else task._stream?.destroy();
     this.emit("task:update", this._sanitizeTask(task));
     this._tryCleanSession(id);
   }
 
   cancelAll() {
-    for (const [id, task] of this.tasks) {
-      if (
-        task.status === TASK_STATUS.PENDING ||
-        task.status === TASK_STATUS.DOWNLOADING ||
-        task.status === TASK_STATUS.PAUSED ||
-        task.status === TASK_STATUS.VERIFYING
-      ) {
-        this.cancelTask(id);
-      }
+    for (const id of this.tasks.keys()) {
+      this.cancelTask(id);
     }
     this.queue = [];
   }
@@ -354,7 +286,6 @@ export class DownloadManager extends EventEmitter {
     task.error = null;
     task.speed = 0;
     task.completedAt = null;
-    task._existingStat = null;
   }
 
   retryTask(id) {
@@ -401,7 +332,7 @@ export class DownloadManager extends EventEmitter {
 
   retryAllFailed() {
     for (const [id, task] of this.tasks) {
-      if (task.status !== TASK_STATUS.FAILED) continue;
+      if (task.status !== TASK_STATUS.FAILED || task._demo) continue;
       this._resetTaskForRetry(task);
       this.queue.push(id);
       this.emit("task:update", this._sanitizeTask(task));
@@ -467,7 +398,9 @@ export class DownloadManager extends EventEmitter {
     this.sessions.delete(sessionId);
   }
 
-  _sanitizeTask({ _stream, _verifyStream, _tracker, _existingStat, _demo, destPath, ...clean }) {
-    return clean;
+  _sanitizeTask(task) {
+    return Object.fromEntries(Object.entries(task).filter(
+      ([key]) => !key.startsWith("_") && key !== "destPath",
+    ));
   }
 }

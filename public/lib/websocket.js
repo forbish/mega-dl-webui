@@ -1,10 +1,8 @@
 import { TASK_STATUS, WS_MESSAGE } from "./constants.js";
-import { state, $ } from "./state.js";
+import { state } from "./state.js";
 import {
-  updateSingleDownload,
+  updateDownloads,
   renderDownloads,
-  renderDownloadCard,
-  updateDownloadSummary,
   checkAllDoneNotification,
   updatePauseButton,
 } from "./downloads.js";
@@ -53,27 +51,7 @@ export function connectWs() {
       msg.type === WS_MESSAGE.TASKS_UPDATE &&
       Array.isArray(msg.data)
     ) {
-      let needsFullRender = false;
-      for (const task of msg.data) {
-        const isNew = !state.downloads.has(task.id);
-        updateSingleDownload(task);
-        if (isNew) {
-          needsFullRender = true;
-        } else if (!needsFullRender) {
-          const card = $(`.dl-card[data-task-id="${CSS.escape(task.id)}"]`);
-          if (card) {
-            const temp = document.createElement("div");
-            temp.innerHTML = renderDownloadCard(task);
-            card.replaceWith(temp.firstElementChild);
-          } else {
-            needsFullRender = true;
-          }
-        }
-      }
-      if (needsFullRender) renderDownloads();
-      else updateDownloadSummary();
-      const empty = $("#no-downloads");
-      if (state.downloads.size > 0) empty.style.display = "none";
+      updateDownloads(msg.data);
 
       const hasActive = msg.data.some(
         (t) =>

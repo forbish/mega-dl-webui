@@ -13,9 +13,9 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = process.env.PORT || 8080;
 const DOWNLOAD_DIR = process.env.DOWNLOAD_DIR || "/data";
 const parsedMaxConcurrent = parseInt(process.env.MAX_CONCURRENT, 10);
-const MAX_CONCURRENT = Number.isNaN(parsedMaxConcurrent) ? 4 : parsedMaxConcurrent;
+const MAX_CONCURRENT = parsedMaxConcurrent > 0 ? parsedMaxConcurrent : 4;
 const parsedRetryCount = parseInt(process.env.RETRY_COUNT, 10);
-const RETRY_COUNT = Number.isNaN(parsedRetryCount) ? 12 : parsedRetryCount;
+const RETRY_COUNT = parsedRetryCount >= 0 ? parsedRetryCount : 12;
 const VERIFY_DOWNLOADS = process.env.VERIFY_DOWNLOADS !== "false";
 
 const app = express();
@@ -177,6 +177,7 @@ function broadcastFullStatus() {
 
 wss.on("connection", (ws) => {
   ws.isAlive = true;
+  ws.on("error", () => ws.terminate());
   ws.on("pong", () => {
     ws.isAlive = true;
   });
@@ -195,6 +196,7 @@ wss.on("connection", (ws) => {
 
 const heartbeatInterval = setInterval(() => {
   for (const ws of wss.clients) {
+    if (ws.readyState !== ws.OPEN) continue;
     if (!ws.isAlive) {
       ws.terminate();
       continue;

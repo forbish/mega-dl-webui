@@ -179,7 +179,7 @@ export async function clearFinished() {
   }
 }
 
-export function renderDownloadCard(task) {
+function renderDownloadCard(task) {
   const pct =
     task.size > 0 ? Math.round((task.bytesDownloaded / task.size) * 100) : 0;
   const config = STATUS_CONFIG[task.status] || {};
@@ -215,7 +215,7 @@ export function renderDownloadCard(task) {
   </div>`;
 }
 
-export function updateDownloadSummary() {
+function updateDownloadSummary() {
   const el = $("#dl-summary");
   const counts = state.downloadCounts;
 
@@ -268,17 +268,32 @@ export function renderDownloads() {
   updateDownloadSummary();
 }
 
-export function updateSingleDownload(task) {
-  const existing = state.downloads.get(task.id);
-  if (existing) {
-    if (state.downloadCounts[existing.status] > 0) {
-      state.downloadCounts[existing.status]--;
+export function updateDownloads(tasks) {
+  let renderAll = false;
+  for (const task of tasks) {
+    const previous = state.downloads.get(task.id);
+    state.downloads.set(task.id, task);
+    if (previous?.status !== task.status) {
+      if (previous) state.downloadCounts[previous.status]--;
+      state.downloadCounts[task.status]++;
+      renderAll = true;
     }
   }
-  state.downloadCounts[task.status] =
-    (state.downloadCounts[task.status] || 0) + 1;
+  if (renderAll) {
+    renderDownloads();
+    return;
+  }
 
-  state.downloads.set(task.id, task);
+  for (const task of tasks) {
+    const card = $(`.dl-card[data-task-id="${CSS.escape(task.id)}"]`);
+    if (!card) {
+      renderDownloads();
+      return;
+    }
+    const updated = document.createElement("div");
+    updated.innerHTML = renderDownloadCard(task);
+    card.replaceWith(updated.firstElementChild);
+  }
 }
 
 export function updatePauseButton() {

@@ -81,6 +81,20 @@ npm run dev
 
 The dev server starts with `--watch` for auto-restart on file changes.
 
+## Updates and releases
+
+Renovate can merge dependency minor, patch, and image digest updates after the
+required tests, container smoke test, and CodeQL checks pass. Major dependency
+upgrades require review.
+
+Passing CI on `main` publishes a GitHub release and a signed container image for
+Linux amd64 and arm64. The release increments the patch version by default.
+For a minor or major release, bump the version in `package.json` and the lockfile
+and add the matching section to `CHANGELOG.md` in the same pull request.
+
+Run `docker compose pull && docker compose up -d` to deploy an updated image.
+Use a versioned tag or digest in Compose to keep a deployment on a specific release.
+
 ## License
 
 [MIT](LICENSE)

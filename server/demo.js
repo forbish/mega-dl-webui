@@ -87,7 +87,6 @@ export function populateDemo(downloadManager) {
       completedAt: null,
       _demo: true,
       _stream: null,
-      _existingStat: null,
       ...template,
     };
     downloadManager.tasks.set(task.id, task);

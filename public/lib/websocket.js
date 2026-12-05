@@ -1,7 +1,7 @@
 import { TASK_STATUS, WS_MESSAGE } from "./constants.js";
-import { state, $ } from "./state.js";
+import { state } from "./state.js";
 import {
-  updateSingleDownload,
+  updateDownloads,
   renderDownloads,
   checkAllDoneNotification,
   updatePauseButton,
@@ -12,7 +12,6 @@ let reconnectDelay = 1000;
 export function connectWs() {
   const protocol = location.protocol === "https:" ? "wss:" : "ws:";
   const ws = new WebSocket(`${protocol}//${location.host}/ws`);
-  state.ws = ws;
 
   ws.addEventListener("open", () => {
     reconnectDelay = 1000;
@@ -52,17 +51,14 @@ export function connectWs() {
       msg.type === WS_MESSAGE.TASKS_UPDATE &&
       Array.isArray(msg.data)
     ) {
-      for (const task of msg.data) {
-        updateSingleDownload(task);
-      }
-      const empty = $("#no-downloads");
-      if (state.downloads.size > 0) empty.style.display = "none";
+      updateDownloads(msg.data);
 
       const hasActive = msg.data.some(
         (t) =>
           t.status === TASK_STATUS.DOWNLOADING ||
           t.status === TASK_STATUS.PENDING ||
-          t.status === TASK_STATUS.PAUSED,
+          t.status === TASK_STATUS.PAUSED ||
+          t.status === TASK_STATUS.VERIFYING,
       );
       if (hasActive) state.allDoneNotified = false;
 
@@ -71,7 +67,6 @@ export function connectWs() {
   });
 
   ws.addEventListener("close", () => {
-    state.ws = null;
     setTimeout(() => {
       connectWs();
       reconnectDelay = Math.min(reconnectDelay * 2, 30000);

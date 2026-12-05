@@ -5,6 +5,7 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -39,3 +40,24 @@ jobs:
           tags: mega-dl-webui:test
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+      - name: Smoke test the production image
+        run: |
+          docker run -d --name mega-dl-smoke --read-only --cap-drop ALL \
+            -e PORT=8081 -p 127.0.0.1:8081:8081 mega-dl-webui:test
+          trap 'docker logs mega-dl-smoke; docker rm -f mega-dl-smoke' EXIT
+          curl --fail --silent --show-error --max-time 2 --retry 10 --retry-all-errors \
+            http://127.0.0.1:8081/api/health
+          docker exec mega-dl-smoke /nodejs/bin/node /app/healthcheck.js
+          runtime_major=$(docker exec mega-dl-smoke /nodejs/bin/node -p 'process.versions.node.split(".")[0]')
+          build_version=$(cat .node-version)
+          test "$runtime_major" = "${build_version%%.*}"
+
+  release:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: [test, build]
+    permissions:
+      contents: write
+      packages: write
+      id-token: write
+    uses: ./.github/workflows/release.yml

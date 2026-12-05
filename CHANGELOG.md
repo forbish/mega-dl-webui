@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.0]
+
+- Add pause and resume, retry all failed downloads, and a development demo.
+- Make cancellation work during verification and resume complete partial downloads without downloading them again.
+- Improve download list updates and remove stale WebSocket connections.
+- Align the container build and runtime on Node.js 24 and Debian 13.
+- Publish signed Docker images and GitHub releases after CI passes on the default branch.
+
 ## [1.0.0] - 2026-02-13
 
 ### Added
@@ -24,5 +32,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - CodeQL security analysis
 - Trunk linting with Prettier, hadolint, actionlint, markdownlint, yamllint, osv-scanner, trufflehog
 
-[unreleased]: https://github.com/forbish/mega-dl-webui/compare/v1.0.0...HEAD
+[unreleased]: https://github.com/forbish/mega-dl-webui/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/forbish/mega-dl-webui/releases/tag/v1.1.0
 [1.0.0]: https://github.com/forbish/mega-dl-webui/releases/tag/v1.0.0

@@ -12,12 +12,18 @@
   },
   "packageRules": [
     {
-      "matchUpdateTypes": ["minor", "patch"],
+      "matchUpdateTypes": ["minor", "patch", "digest"],
       "automerge": true
     },
     {
       "matchDepNames": ["node"],
-      "groupName": "node"
+      "groupName": "node",
+      "allowedVersions": "24.x"
+    },
+    {
+      "matchManagers": ["docker-compose"],
+      "matchDepNames": ["ghcr.io/forbish/mega-dl-webui"],
+      "enabled": false
     }
   ]
 }

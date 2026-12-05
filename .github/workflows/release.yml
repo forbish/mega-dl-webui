@@ -24,6 +24,7 @@ jobs:
 
       - name: Reserve a release tag for the tested commit
         id: version
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

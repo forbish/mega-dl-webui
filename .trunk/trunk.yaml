@@ -21,6 +21,6 @@ lint:
     - hadolint@2.15.1 # renovate: datasource=github-releases depName=hadolint/hadolint
     - markdownlint@0.50.1 # renovate: datasource=npm depName=markdownlint-cli
     - osv-scanner@2.7.1 # renovate: datasource=github-releases depName=google/osv-scanner
-    - prettier@3.10.1 # renovate: datasource=npm depName=prettier
+    - prettier@3.10.2 # renovate: datasource=npm depName=prettier
     - trufflehog@3.100.1 # renovate: datasource=github-releases depName=trufflesecurity/trufflehog
     - yamllint@1.38.0 # renovate: datasource=pypi depName=yamllint

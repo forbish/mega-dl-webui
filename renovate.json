@@ -61,6 +61,10 @@
       "allowedVersions": "24.x"
     },
     {
+      "matchDepNames": ["trunk-node"],
+      "allowedVersions": "22.x"
+    },
+    {
       "matchManagers": ["docker-compose"],
       "matchDepNames": ["ghcr.io/forbish/mega-dl-webui"],
       "enabled": false

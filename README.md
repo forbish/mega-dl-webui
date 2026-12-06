@@ -95,6 +95,12 @@ and add the matching section to `CHANGELOG.md` in the same pull request.
 Run `docker compose pull && docker compose up -d` to deploy an updated image.
 Use a versioned tag or digest in Compose to keep a deployment on a specific release.
 
+The Docker Hub mirror can publish the existing signed GHCR image without
+rebuilding. Configure `DOCKERHUB_NAMESPACE` and, if the login differs from the
+namespace, `DOCKERHUB_USERNAME` as repository variables. Store the write token
+as `DOCKERHUB_TOKEN` in the `docker-hub` deployment environment. The Docker Hub
+mirror workflow can also be run manually from `main` to mirror the latest release.
+
 ## License
 
 [MIT](LICENSE)

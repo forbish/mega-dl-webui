@@ -38,6 +38,14 @@
       ],
       "datasourceTemplate": "docker",
       "versioningTemplate": "regex:^(?:qemu-)?v(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)(?:-(?<build>\\d+))?$"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["/^\\.github\\/workflows\\/release\\.yml$/"],
+      "matchStrings": [
+        "SBOM_GENERATOR: (?<depName>[^:\\s]+):(?<currentValue>stable-1)@(?<currentDigest>sha256:[a-f0-9]{64})"
+      ],
+      "datasourceTemplate": "docker"
     }
   ],
   "packageRules": [

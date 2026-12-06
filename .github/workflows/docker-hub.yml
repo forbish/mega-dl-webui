@@ -54,13 +54,52 @@ jobs:
           username: ${{ vars.DOCKERHUB_USERNAME || vars.DOCKERHUB_NAMESPACE }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
+      - name: Ensure Docker Hub locks full version tags
+        shell: bash
+        env:
+          DOCKERHUB_USERNAME: ${{ vars.DOCKERHUB_USERNAME || vars.DOCKERHUB_NAMESPACE }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          token=$(jq -nc '{identifier: env.DOCKERHUB_USERNAME, secret: env.DOCKERHUB_TOKEN}' |
+            curl --fail-with-body --silent --show-error -H 'Content-Type: application/json' \
+              --data-binary @- https://hub.docker.com/v2/auth/token |
+            jq -er '.access_token')
+          echo "::add-mask::$token"
+          auth="Authorization: Bearer $token"
+          repositories="https://hub.docker.com/v2/namespaces/$NAMESPACE/repositories"
+          repository="$repositories/mega-dl-webui"
+          details="$RUNNER_TEMP/docker-hub-repository.json"
+          status=$(curl --silent --show-error -H "$auth" -o "$details" -w '%{http_code}' "$repository")
+          if [[ "$status" == 404 ]]; then
+            curl --fail-with-body --silent --show-error -H "$auth" -H 'Content-Type: application/json' \
+              --data '{"name":"mega-dl-webui","description":"Self-hosted web UI for downloading shared MEGA files","is_private":false}' \
+              "$repositories" > "$details"
+          else
+            test "$status" = 200
+          fi
+          jq -e '.is_private == false' "$details"
+          rule='^[0-9]+\.[0-9]+\.[0-9]+$'
+          if ! jq -e --arg rule "$rule" '.immutable_tags_settings == {enabled: true, rules: [$rule]}' "$details"; then
+            jq -nc --arg rule "$rule" '{immutable_tags: true, immutable_tags_rules: [$rule]}' |
+              curl --fail-with-body --silent --show-error -X PATCH -H "$auth" -H 'Content-Type: application/json' \
+                --data-binary @- "$repository/immutabletags" > "$details"
+          fi
+          jq -e --arg rule "$rule" '.immutable_tags_settings == {enabled: true, rules: [$rule]}' "$details"
+
       - name: Copy, sign, and promote the image
         shell: bash
         env:
           VERSION: ${{ steps.source.outputs.version }}
           DIGEST: ${{ steps.source.outputs.digest }}
         run: |
-          docker buildx imagetools create --tag "$DESTINATION:$VERSION" "$SOURCE@$DIGEST"
+          if existing=$(docker buildx imagetools inspect "$DESTINATION:$VERSION" --format '{{.Manifest.Digest}}' 2>&1); then
+            test "$existing" = "$DIGEST"
+          elif [[ "$existing" == *": not found" || "$existing" == *"manifest unknown"* ]]; then
+            docker buildx imagetools create --tag "$DESTINATION:$VERSION" "$SOURCE@$DIGEST"
+          else
+            echo "$existing" >&2
+            exit 1
+          fi
           actual=$(docker buildx imagetools inspect "$DESTINATION:$VERSION" --format '{{.Manifest.Digest}}')
           test "$actual" = "$DIGEST"
           cosign sign --yes "$DESTINATION@$DIGEST"

@@ -4,10 +4,9 @@ import path from "node:path";
 import { pipeline } from "node:stream/promises";
 import { verify } from "megajs";
 import * as megaClient from "./megaClient.js";
-import { orderBy } from "natural-orderby";
 import { TASK_STATUS, extractSessionId } from "./constants.js";
 import { ProgressTracker } from "./progressTracker.js";
-import { assertPathSafe } from "./utils.js";
+import { assertPathSafe, compareNodeNames } from "./utils.js";
 
 export class DownloadManager extends EventEmitter {
   constructor(
@@ -55,7 +54,7 @@ export class DownloadManager extends EventEmitter {
       fs.mkdirSync(destPath, { recursive: true });
 
       if (megaNode.children) {
-        const sorted = orderBy(megaNode.children, (v) => v.name);
+        const sorted = megaNode.children.toSorted(compareNodeNames);
         for (const child of sorted) {
           const childId = megaClient.getIdForNode(child);
           if (childId) {

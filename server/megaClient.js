@@ -1,5 +1,5 @@
 import { File } from "megajs";
-import { orderBy } from "natural-orderby";
+import { compareNodeNames } from "./utils.js";
 
 const nodeMap = new Map();
 const reverseMap = new Map();
@@ -24,7 +24,7 @@ function buildTree(megaNode, sessionId, counter, parentPath = "") {
   };
 
   if (megaNode.directory && megaNode.children) {
-    const sorted = orderBy(megaNode.children, (v) => v.name);
+    const sorted = megaNode.children.toSorted(compareNodeNames);
     entry.children = sorted.map((child) =>
       buildTree(child, sessionId, counter, nodePath),
     );

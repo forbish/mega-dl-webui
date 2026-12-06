@@ -1,5 +1,11 @@
 import path from "node:path";
 
+const filenameCollator = new Intl.Collator("en", { numeric: true });
+
+export function compareNodeNames(a, b) {
+  return filenameCollator.compare(a.name, b.name);
+}
+
 export function asyncHandler(fn) {
   return (req, res) => {
     Promise.resolve(fn(req, res)).catch((err) => {

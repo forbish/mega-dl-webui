@@ -27,8 +27,8 @@ async function setup(t, options, file) {
   }));
 
   const manager = new DownloadManager(downloadDir, options);
-  const { id } = await manager.addUrl("unused");
-  return { manager, id, dest, part };
+  const tree = await manager.addUrl("unused");
+  return { manager, id: tree.id, dest, part, tree };
 }
 
 function waitForTask(manager, status) {
@@ -41,6 +41,28 @@ function waitForTask(manager, status) {
     manager.on("task:update", update);
   });
 }
+
+test("sorts folder filenames numerically and keeps the input order for equal numbers", async (t) => {
+  const names = ["file10.txt", "file2.txt", "file02.txt", "file1.txt"];
+  const children = names.map((name) => ({ name, size: 4 }));
+  const { manager, id, dest, tree } = await setup(t, {}, {
+    name: "folder",
+    directory: true,
+    children,
+  });
+  const expected = ["file1.txt", "file2.txt", "file02.txt", "file10.txt"];
+  const folder = path.join(path.dirname(dest), "folder");
+
+  manager.pause();
+  try {
+    const taskIds = await manager.enqueueFiles([id]);
+    assert.deepEqual(tree.children.map(({ name }) => name), expected);
+    assert.deepEqual(taskIds.map((taskId) => manager.tasks.get(taskId).name), expected);
+    assert.deepEqual(children.map(({ name }) => name), names);
+  } finally {
+    fs.rmdirSync(folder);
+  }
+});
 
 test("promotes a complete partial without another transfer", async (t) => {
   const download = t.mock.fn();

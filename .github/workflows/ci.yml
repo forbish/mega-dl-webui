@@ -27,8 +27,19 @@ jobs:
 
       - run: npm test
 
-  build:
-    runs-on: ubuntu-latest
+  container:
+    name: Container (${{ matrix.platform }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: amd64
+            runner: ubuntu-latest
+            node-arch: x64
+          - platform: arm64
+            runner: ubuntu-24.04-arm
+            node-arch: arm64
+    runs-on: ${{ matrix.runner }}
     env:
       BUILDKIT_IMAGE: moby/buildkit:v0.35.1@sha256:baf6138eb8c37644800c7c913fba051e840ebb9ba13eaf92d92ef9a1712d0b4c
     steps:
@@ -46,11 +57,14 @@ jobs:
           context: .
           push: false
           load: true
+          platforms: linux/${{ matrix.platform }}
           tags: mega-dl-webui:test
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          cache-from: type=gha,scope=ci-${{ matrix.platform }}
+          cache-to: type=gha,scope=ci-${{ matrix.platform }},mode=max
 
       - name: Smoke test the production image
+        env:
+          EXPECTED_ARCH: ${{ matrix.node-arch }}
         run: |
           docker run -d --name mega-dl-smoke --read-only --cap-drop ALL \
             -e PORT=8081 -p 127.0.0.1:8081:8081 mega-dl-webui:test
@@ -58,9 +72,20 @@ jobs:
           curl --fail --silent --show-error --max-time 2 --retry 10 --retry-all-errors \
             http://127.0.0.1:8081/api/health
           docker exec mega-dl-smoke /nodejs/bin/node /app/healthcheck.js
+          test "$(docker exec mega-dl-smoke /nodejs/bin/node -p process.arch)" = "$EXPECTED_ARCH"
           runtime_major=$(docker exec mega-dl-smoke /nodejs/bin/node -p 'process.versions.node.split(".")[0]')
           build_version=$(cat .node-version)
           test "$runtime_major" = "${build_version%%.*}"
+
+  build:
+    if: always()
+    needs: container
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require both container smoke tests
+        env:
+          CONTAINER_RESULT: ${{ needs.container.result }}
+        run: test "$CONTAINER_RESULT" = success
 
   release:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'

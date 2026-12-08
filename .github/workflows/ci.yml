@@ -28,7 +28,7 @@ jobs:
       - run: npm test
 
   container:
-    name: Container ([object Object]{ matrix.platform })
+    name: Container (${{ matrix.platform }})
     strategy:
       fail-fast: false
       matrix:

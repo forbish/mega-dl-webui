@@ -31,10 +31,10 @@ async function setup(t, options, file) {
   return { manager, id: tree.id, dest, part, tree };
 }
 
-function waitForTask(manager, status) {
+function waitForTask(manager, ...statuses) {
   return new Promise((resolve) => {
     const update = (task) => {
-      if (task.status !== status) return;
+      if (!statuses.includes(task.status)) return;
       manager.off("task:update", update);
       resolve(task);
     };
@@ -99,15 +99,21 @@ test("reports an integrity conflict without replacing an existing same-size file
   assert.equal(fs.existsSync(part), false);
 });
 
-test("skips an existing file that passes integrity verification", async (t) => {
+async function keyFor(data) {
   const stream = encrypt(Buffer.alloc(24));
   stream.resume();
   const end = once(stream, "end");
-  stream.end("data");
+  stream.end(data);
   await end;
+  return stream.key;
+}
 
+test("skips an existing file that passes integrity verification", async (t) => {
   const download = t.mock.fn();
-  const { manager, id, dest } = await setup(t, {}, { key: stream.key, download });
+  const { manager, id, dest } = await setup(t, {}, {
+    key: await keyFor("data"),
+    download,
+  });
   fs.writeFileSync(dest, "data");
 
   const skipped = waitForTask(manager, TASK_STATUS.SKIPPED);
@@ -115,6 +121,60 @@ test("skips an existing file that passes integrity verification", async (t) => {
   assert.equal(manager.tasks.get(id).status, TASK_STATUS.VERIFYING);
   await skipped;
   assert.equal(download.mock.callCount(), 0);
+});
+
+test("waits for a manual retry after a complete partial fails verification", async (t) => {
+  const download = t.mock.fn(() => Readable.from([Buffer.from("data")]));
+  const { manager, id, dest, part } = await setup(t, {}, {
+    key: await keyFor("data"),
+    download,
+  });
+  fs.writeFileSync(part, "bad!");
+
+  const checked = waitForTask(manager, TASK_STATUS.FAILED, TASK_STATUS.COMPLETED);
+  await manager.enqueueFiles([id]);
+  assert.equal((await checked).status, TASK_STATUS.FAILED);
+  assert.equal(download.mock.callCount(), 0);
+  assert.equal(fs.existsSync(dest), false);
+  assert.equal(fs.readFileSync(part, "utf8"), "bad!");
+
+  const completed = waitForTask(manager, TASK_STATUS.COMPLETED);
+  manager.retryTask(id);
+  await completed;
+  assert.equal(download.mock.callCount(), 1);
+  assert.equal(download.mock.calls[0].arguments[0].start, 0);
+  assert.equal(fs.readFileSync(dest, "utf8"), "data");
+});
+
+test("restarts a failed resumed download from zero when the user retries", async (t) => {
+  const download = t.mock.fn(({ start }) =>
+    Readable.from([Buffer.from("data".slice(start))]),
+  );
+  const { manager, id, dest, part } = await setup(t, {}, {
+    key: await keyFor("data"),
+    download,
+  });
+  fs.writeFileSync(part, "xx");
+  let verifications = 0;
+  manager.on("task:update", ({ status }) => {
+    if (status === TASK_STATUS.VERIFYING) verifications++;
+  });
+
+  const failed = waitForTask(manager, TASK_STATUS.FAILED);
+  await manager.enqueueFiles([id]);
+  assert.match((await failed).error, /MAC verification failed/);
+  assert.equal(download.mock.callCount(), 1);
+  assert.equal(fs.existsSync(dest), false);
+
+  const completed = waitForTask(manager, TASK_STATUS.COMPLETED);
+  manager.retryAllFailed();
+  await completed;
+  assert.deepEqual(
+    download.mock.calls.map(({ arguments: [options] }) => options.start),
+    [2, 0],
+  );
+  assert.equal(verifications, 2);
+  assert.equal(fs.readFileSync(dest, "utf8"), "data");
 });
 
 test("rejects a short transfer even with integrity verification disabled", async (t) => {

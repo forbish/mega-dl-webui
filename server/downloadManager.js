@@ -95,6 +95,7 @@ export class DownloadManager extends EventEmitter {
       startedAt: null,
       completedAt: null,
       _stream: null,
+      _restartFromZero: existing?._restartFromZero ?? false,
     };
 
     const sessionId = extractSessionId(id);
@@ -162,28 +163,18 @@ export class DownloadManager extends EventEmitter {
       }
 
       fs.mkdirSync(path.dirname(task.destPath), { recursive: true });
-      const stat = fs.statSync(partPath, { throwIfNoEntry: false });
-      let completePart = stat?.size === task.size;
-
-      if (completePart && shouldVerify) {
-        task.bytesDownloaded = task.size;
-        try {
-          await this._verifyTask(task, megaNode, partPath, signal);
-        } catch (error) {
-          signal.throwIfAborted();
-          if (error.message !== "MAC verification failed") throw error;
-          completePart = false;
-        }
-      }
-      if (!completePart) {
+      const stat = task._restartFromZero
+        ? undefined
+        : fs.statSync(partPath, { throwIfNoEntry: false });
+      if (stat?.size !== task.size) {
         const start = stat?.size < task.size ? stat.size : 0;
         await this._transferTask(task, megaNode, partPath, start, signal);
         if (fs.statSync(partPath).size !== task.size) {
           throw new Error("Downloaded file size does not match MEGA metadata");
         }
-        task.bytesDownloaded = task.size;
-        if (shouldVerify) await this._verifyTask(task, megaNode, partPath, signal);
       }
+      task.bytesDownloaded = task.size;
+      if (shouldVerify) await this._verifyTask(task, megaNode, partPath, signal);
 
       signal.throwIfAborted();
       if (fs.statSync(task.destPath, { throwIfNoEntry: false })) {
@@ -198,6 +189,10 @@ export class DownloadManager extends EventEmitter {
       if (!signal.aborted) {
         task.status = TASK_STATUS.FAILED;
         task.error = err.message;
+        if (err.message === "MAC verification failed") {
+          task._restartFromZero = true;
+          task.error += ". Retry downloads the file from the start.";
+        }
         console.error(`Failed: ${task.name} - ${err.message}`);
       }
     } finally {
@@ -239,11 +234,13 @@ export class DownloadManager extends EventEmitter {
         this.emit("task:update", this._sanitizeTask(task));
       }
     });
-    const transfer = pipeline(
-      stream,
-      fs.createWriteStream(partPath, { flags: start ? "a" : "w" }),
-      { signal },
-    );
+    const output = fs.createWriteStream(partPath, { flags: start ? "a" : "w" });
+    if (task._restartFromZero) {
+      output.once("open", () => {
+        task._restartFromZero = false;
+      });
+    }
+    const transfer = pipeline(stream, output, { signal });
     if (this.paused) stream.pause();
     this.emit("task:update", this._sanitizeTask(task));
     await transfer;

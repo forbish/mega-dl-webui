@@ -17,17 +17,17 @@
 - **Three module-level Maps** in `server/megaClient.js` (singleton per process): `nodeMap` (id→megajs File), `reverseMap` (File→id), `pathMap` (id→parent path, excludes own name)
 - **Batched WS broadcast**: Task updates collect in `broadcastQueue` Map (coalescing rapid updates per task ID), flushed every 50ms
 - **Two WS message types**: `STATUS` (full snapshot, replaces client state) vs `TASKS_UPDATE` (incremental delta, per-card DOM patch)
-- **`.part` files**: Downloads write to `dest.part`, renamed on success. Left on disk after failure to enable resume via byte offset
+- **`.part` files**: Downloads write to `dest.part` and rename it after the size and enabled integrity checks pass. A short response resumes at the saved offset within `RETRY_COUNT` and stops if a retry makes no progress. A MAC failure waits for a user-initiated retry from byte zero
 - **`_sanitizeTask()`**: Strips fields prefixed `_` and `destPath` before client delivery — prevents leaking server filesystem paths
 - **Exponential backoff**: Retries use `1000 * 2^tries` — uncapped, default 12 retries (~67 min total window)
 
 ## Non-Obvious Behaviors
 
 - **`clearFinished` clears completed, skipped, and cancelled** — failed tasks stay visible for retry
-- **Session cleanup requires ALL tasks at COMPLETED/SKIPPED**: Failed/cancelled tasks pin MEGA node references in memory until explicitly cleared
-- **Skip detection is size-only**: If destination file exists and `stat.size >= megaNode.size`, task is `SKIPPED` without integrity check
+- **Session cleanup**: A skip-only selection retains the share until Clear Finished. Automatic cleanup requires at least one completed transfer and no remaining pending, active, failed, or cancelled tasks
+- **Destination checks**: Tasks with the same destination or partial path wait for the active task. Same-size existing files must pass MAC verification before skipping when enabled. A conflict leaves the existing file in place
 - **`VERIFY_DOWNLOADS` env var**: `!== "false"` — any value other than the exact string `"false"` enables verification
-- **Verification gated on key length**: Only runs when `megaNode.key?.length === 32` (MEGA AES-256 key format)
+- **MAC verification**: Requires a 32-byte MEGA file key. The download worker checks the saved length before verifying the file on disk
 
 ## Workflows
 
@@ -45,6 +45,6 @@
 
 ## Testing Conventions
 
-- Pure function/stateless tests only — no HTTP integration, no WS tests, no filesystem tests
+- Use isolated temporary directories for download lifecycle tests and mock MEGA requests
 - `node:assert/strict` for assertions, inline fake objects for mocks (no mocking framework)
 - `megaClient` tests inject fake megaNodes with mock `.download()` methods

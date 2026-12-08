@@ -52,15 +52,22 @@ Open [http://localhost:8080](http://localhost:8080) and paste a MEGA link.
 
 ## Configuration
 
-| Variable           | Default | Description                                                  |
-| ------------------ | ------- | ------------------------------------------------------------ |
-| `DOWNLOAD_DIR`     | `/data` | Download directory inside the container                      |
-| `PORT`             | `8080`  | HTTP server port                                             |
-| `MAX_CONCURRENT`   | `4`     | Maximum parallel downloads (megajs default)                  |
-| `RETRY_COUNT`      | `12`    | Retry attempts per download with exponential backoff         |
-| `VERIFY_DOWNLOADS` | `true`  | Verify file integrity (MAC) after download. Toggleable in UI |
+| Variable           | Default | Description                                                     |
+| ------------------ | ------- | --------------------------------------------------------------- |
+| `DOWNLOAD_DIR`     | `/data` | Download directory inside the container                         |
+| `PORT`             | `8080`  | HTTP server port                                                |
+| `MAX_CONCURRENT`   | `4`     | Maximum parallel downloads                                      |
+| `RETRY_COUNT`      | `12`    | Retry limit for chunk errors and short transfers                |
+| `VERIFY_DOWNLOADS` | `true`  | Verify downloaded files and existing files before skipping them |
 
 Set `user: "UID:GID"` in your compose file to control file ownership.
+You can toggle integrity verification in the web UI.
+
+When a response ends early, the downloader requests the remaining bytes. It
+stops if a retry adds no bytes or reaches the retry limit. A failed integrity
+check waits for you to choose **Retry**, which starts that file from byte zero.
+If an existing file fails verification, it stays in place and the task reports
+a conflict.
 
 > **Note:** MEGA does not publicly document a concurrent download limit, but the upstream [megajs](https://github.com/qgustavor/mega) library defaults to 4 connections per file. Aggressive concurrency may trigger temporary rate limiting from MEGA's servers.
 

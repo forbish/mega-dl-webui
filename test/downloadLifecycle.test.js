@@ -123,6 +123,57 @@ test("skips an existing file that passes integrity verification", async (t) => {
   assert.equal(download.mock.callCount(), 0);
 });
 
+test("a skip-only selection leaves other files in the loaded share available", async (t) => {
+  const key = await keyFor("data");
+  const { manager, dest, tree } = await setup(t, {}, {
+    name: "share",
+    directory: true,
+    children: [
+      { name: "existing.bin", size: 4, key },
+      { name: "later.bin", size: 4, key },
+    ],
+  });
+  const folder = path.join(path.dirname(dest), "share");
+  const existing = path.join(folder, "existing.bin");
+  fs.mkdirSync(folder);
+  fs.writeFileSync(existing, "data");
+
+  try {
+    const [first, later] = tree.children;
+    const skipped = waitForTask(manager, TASK_STATUS.SKIPPED);
+    await manager.enqueueFiles([first.id]);
+    await skipped;
+    manager.pause();
+    assert.deepEqual(await manager.enqueueFiles([later.id]), [later.id]);
+  } finally {
+    fs.unlinkSync(existing);
+    fs.rmdirSync(folder);
+  }
+});
+
+test("overlapping existing-file checks wait for the destination", async (t) => {
+  const download = t.mock.fn();
+  const { manager, id, dest } = await setup(t, {}, {
+    key: await keyFor("data"),
+    download,
+  });
+  const second = await manager.addUrl("unused");
+  fs.writeFileSync(dest, "data");
+
+  const skipped = waitForTask(manager, TASK_STATUS.SKIPPED);
+  await manager.enqueueFiles([id, second.id]);
+  await skipped;
+  const next = manager.tasks.get(second.id);
+  assert.notEqual(next.status, TASK_STATUS.FAILED, next.error);
+  if (next.status !== TASK_STATUS.SKIPPED) {
+    assert.equal(
+      (await waitForTask(manager, TASK_STATUS.SKIPPED, TASK_STATUS.FAILED)).status,
+      TASK_STATUS.SKIPPED,
+    );
+  }
+  assert.equal(download.mock.callCount(), 0);
+});
+
 test("waits for a manual retry after a complete partial fails verification", async (t) => {
   const download = t.mock.fn(() => Readable.from([Buffer.from("data")]));
   const { manager, id, dest, part } = await setup(t, {}, {
@@ -177,14 +228,49 @@ test("restarts a failed resumed download from zero when the user retries", async
   assert.equal(fs.readFileSync(dest, "utf8"), "data");
 });
 
-test("rejects a short transfer even with integrity verification disabled", async (t) => {
+test("automatically resumes a short response at the saved byte offset", async (t) => {
+  const plain = "0123456789abcdef0123456789abcdef";
+  const stream = encrypt(Buffer.alloc(24));
+  stream.end(plain);
+  const ciphertext = [];
+  for await (const chunk of stream) ciphertext.push(chunk);
+  const data = Buffer.concat(ciphertext);
+  const requests = [];
+  const { manager, id, dest } = await setup(t, {}, {
+    key: stream.key,
+    size: data.length,
+    download: File.prototype.download,
+    api: {
+      request: (_options, callback) =>
+        callback(null, { g: "https://fixture.example", s: data.length }),
+      fetch: async (url) => {
+        requests.push(new URL(url).pathname);
+        return new Response(
+          requests.length === 1 ? data.subarray(0, 16) : data.subarray(16),
+        );
+      },
+    },
+  });
+
+  const checked = waitForTask(manager, TASK_STATUS.FAILED, TASK_STATUS.COMPLETED);
+  await manager.enqueueFiles([id]);
+  assert.equal((await checked).status, TASK_STATUS.COMPLETED);
+  assert.deepEqual(requests, ["/0-31", "/16-31"]);
+  assert.equal(fs.readFileSync(dest, "utf8"), plain);
+});
+
+test("keeps a short partial when its retry makes no progress", async (t) => {
+  const download = t.mock.fn(({ start }) =>
+    Readable.from(start === 0 ? [Buffer.from("ab")] : []),
+  );
   const { manager, id, dest, part } = await setup(t, { verifyDownloads: false }, {
-    download: () => Readable.from([Buffer.from("ab")]),
+    download,
   });
 
   const failed = waitForTask(manager, TASK_STATUS.FAILED);
   await manager.enqueueFiles([id]);
   assert.match((await failed).error, /file size/);
+  assert.equal(download.mock.callCount(), 2);
   assert.equal(fs.existsSync(dest), false);
   assert.equal(fs.readFileSync(part, "utf8"), "ab");
 });

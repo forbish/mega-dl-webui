@@ -47,6 +47,7 @@ export async function loadSharedLink(url) {
 
 export function downloadFile(megaNode, options = {}) {
   const downloadOpts = { start: options.start || 0, forceHttps: true };
+  if (options.end !== undefined) downloadOpts.end = options.end;
   if (options.handleRetries) downloadOpts.handleRetries = options.handleRetries;
   const stream = megaNode.download(downloadOpts);
   return { stream };

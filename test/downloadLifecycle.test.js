@@ -5,9 +5,10 @@ import os from "node:os";
 import path from "node:path";
 import { PassThrough, Readable } from "node:stream";
 import { test } from "node:test";
-import { File } from "megajs";
+import { encrypt, File } from "megajs";
 import { TASK_STATUS } from "../server/constants.js";
 import { DownloadManager } from "../server/downloadManager.js";
+import { getNodeById } from "../server/megaClient.js";
 
 async function setup(t, options, file) {
   const downloadDir = fs.mkdtempSync(path.join(os.tmpdir(), "mega-dl-test-"));
@@ -76,6 +77,60 @@ test("promotes a complete partial without another transfer", async (t) => {
   assert.equal(download.mock.callCount(), 0);
   assert.equal(fs.readFileSync(dest, "utf8"), "data");
   assert.equal(fs.existsSync(part), false);
+});
+
+test("reports an integrity conflict without replacing an existing same-size file", async (t) => {
+  const download = t.mock.fn();
+  const { manager, id, dest, part } = await setup(t, {}, {
+    key: Buffer.alloc(32),
+    download,
+  });
+  fs.writeFileSync(dest, "data");
+
+  await manager.enqueueFiles([id]);
+  const task = manager.tasks.get(id);
+  const failed =
+    task.status === TASK_STATUS.VERIFYING
+      ? await waitForTask(manager, TASK_STATUS.FAILED)
+      : task;
+  assert.equal(failed.status, TASK_STATUS.FAILED);
+  assert.match(failed.error, /existing file.*integrity/i);
+  assert.equal(download.mock.callCount(), 0);
+  assert.equal(fs.readFileSync(dest, "utf8"), "data");
+  assert.equal(fs.existsSync(part), false);
+});
+
+test("skips an existing file that passes integrity verification", async (t) => {
+  const stream = encrypt(Buffer.alloc(24));
+  stream.resume();
+  const end = once(stream, "end");
+  stream.end("data");
+  await end;
+
+  const download = t.mock.fn();
+  const { manager, id, dest } = await setup(t, {}, { key: stream.key, download });
+  fs.writeFileSync(dest, "data");
+
+  const skipped = waitForTask(manager, TASK_STATUS.SKIPPED);
+  await manager.enqueueFiles([id]);
+  assert.equal(manager.tasks.get(id).status, TASK_STATUS.VERIFYING);
+  await skipped;
+  assert.equal(download.mock.callCount(), 0);
+});
+
+test("expires abandoned browse sessions and retains sessions with pending tasks", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const { manager, id } = await setup(t, {}, {});
+  const queued = await manager.addUrl("unused");
+  manager.pause();
+  await manager.enqueueFiles([queued.id]);
+
+  t.mock.timers.tick(30 * 60 * 1000);
+
+  assert.equal(getNodeById(id), undefined);
+  assert.ok(getNodeById(queued.id), "the queued task still needs its MEGA node");
+  manager.cancelTask(queued.id);
+  manager.clearFinished();
 });
 
 test("rejects a short transfer even with integrity verification disabled", async (t) => {

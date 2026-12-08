@@ -34,7 +34,7 @@ services:
     cap_drop:
       - ALL
     ports:
-      - 8080:8080
+      - "127.0.0.1:8080:8080"
     environment:
       DOWNLOAD_DIR: /data
     volumes:

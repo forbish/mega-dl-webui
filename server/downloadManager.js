@@ -98,22 +98,9 @@ export class DownloadManager extends EventEmitter {
     };
 
     const sessionId = extractSessionId(id);
+    megaClient.retainSession(sessionId);
     if (!this.sessions.has(sessionId)) this.sessions.set(sessionId, new Set());
     this.sessions.get(sessionId).add(id);
-
-    const stat = fs.statSync(destPath, { throwIfNoEntry: false });
-    if (stat) {
-      if (stat.isFile() && stat.size === megaNode.size) {
-        task.status = TASK_STATUS.SKIPPED;
-        task.bytesDownloaded = megaNode.size;
-        task.completedAt = new Date().toISOString();
-        this.tasks.set(id, task);
-        this.emit("task:update", this._sanitizeTask(task));
-        taskIds.push(id);
-        return;
-      }
-      throw new Error(`Destination already exists: ${task.name}`);
-    }
 
     this.tasks.set(id, task);
     this.queue.push(id);
@@ -154,9 +141,29 @@ export class DownloadManager extends EventEmitter {
       const megaNode = megaClient.getNodeById(task.id);
       if (!megaNode) throw new Error("MEGA node not found");
       signal.throwIfAborted();
+      const shouldVerify = this.verifyDownloads && megaNode.key?.length === 32;
+      const existing = fs.statSync(task.destPath, { throwIfNoEntry: false });
+      if (existing) {
+        if (!existing.isFile() || existing.size !== task.size) {
+          throw new Error(`Destination already exists: ${task.name}`);
+        }
+        if (this.verifyDownloads) {
+          if (!shouldVerify) throw new Error(`Cannot verify existing file: ${task.name}`);
+          try {
+            await this._verifyTask(task, megaNode, task.destPath, signal);
+          } catch (error) {
+            throw new Error(`Existing file integrity check failed: ${error.message}`);
+          }
+        }
+        signal.throwIfAborted();
+        task.status = TASK_STATUS.SKIPPED;
+        task.bytesDownloaded = task.size;
+        task.completedAt = new Date().toISOString();
+        return;
+      }
+
       fs.mkdirSync(path.dirname(task.destPath), { recursive: true });
       const stat = fs.statSync(partPath, { throwIfNoEntry: false });
-      const shouldVerify = this.verifyDownloads && megaNode.key?.length === 32;
       let completePart = stat?.size === task.size;
 
       if (completePart && shouldVerify) {

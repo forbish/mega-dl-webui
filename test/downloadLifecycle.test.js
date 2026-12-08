@@ -8,7 +8,6 @@ import { test } from "node:test";
 import { encrypt, File } from "megajs";
 import { TASK_STATUS } from "../server/constants.js";
 import { DownloadManager } from "../server/downloadManager.js";
-import { getNodeById } from "../server/megaClient.js";
 
 async function setup(t, options, file) {
   const downloadDir = fs.mkdtempSync(path.join(os.tmpdir(), "mega-dl-test-"));
@@ -116,21 +115,6 @@ test("skips an existing file that passes integrity verification", async (t) => {
   assert.equal(manager.tasks.get(id).status, TASK_STATUS.VERIFYING);
   await skipped;
   assert.equal(download.mock.callCount(), 0);
-});
-
-test("expires abandoned browse sessions and retains sessions with pending tasks", async (t) => {
-  t.mock.timers.enable({ apis: ["setTimeout"] });
-  const { manager, id } = await setup(t, {}, {});
-  const queued = await manager.addUrl("unused");
-  manager.pause();
-  await manager.enqueueFiles([queued.id]);
-
-  t.mock.timers.tick(30 * 60 * 1000);
-
-  assert.equal(getNodeById(id), undefined);
-  assert.ok(getNodeById(queued.id), "the queued task still needs its MEGA node");
-  manager.cancelTask(queued.id);
-  manager.clearFinished();
 });
 
 test("rejects a short transfer even with integrity verification disabled", async (t) => {

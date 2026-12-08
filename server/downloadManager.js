@@ -98,7 +98,6 @@ export class DownloadManager extends EventEmitter {
     };
 
     const sessionId = extractSessionId(id);
-    megaClient.retainSession(sessionId);
     if (!this.sessions.has(sessionId)) this.sessions.set(sessionId, new Set());
     this.sessions.get(sessionId).add(id);
 

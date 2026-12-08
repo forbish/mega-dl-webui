@@ -4,8 +4,6 @@ import { compareNodeNames } from "./utils.js";
 const nodeMap = new Map();
 const reverseMap = new Map();
 const pathMap = new Map();
-const browseTimers = new Map();
-const BROWSE_SESSION_TIMEOUT = 30 * 60 * 1000;
 let sessionCounter = 0;
 
 function buildTree(megaNode, sessionId, counter, parentPath = "") {
@@ -44,12 +42,6 @@ export async function loadSharedLink(url) {
   const sessionId = `s${++sessionCounter}`;
   const counter = { value: 0 };
   const tree = buildTree(file, sessionId, counter);
-  const timer = setTimeout(
-    () => clearSession(sessionId),
-    BROWSE_SESSION_TIMEOUT,
-  );
-  timer.unref();
-  browseTimers.set(sessionId, timer);
   return { sessionId, ...tree };
 }
 
@@ -72,13 +64,7 @@ export function getNodePath(id) {
   return pathMap.get(id) || "";
 }
 
-export function retainSession(sessionId) {
-  clearTimeout(browseTimers.get(sessionId));
-  browseTimers.delete(sessionId);
-}
-
 export function clearSession(sessionId) {
-  retainSession(sessionId);
   const prefix = `${sessionId}-`;
   for (const [id, node] of nodeMap) {
     if (id.startsWith(prefix)) {

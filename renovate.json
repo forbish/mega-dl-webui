@@ -76,6 +76,12 @@
       "matchManagers": ["docker-compose"],
       "matchDepNames": ["ghcr.io/forbish/mega-dl-webui"],
       "enabled": false
+    },
+    {
+      "matchFileNames": [".github/workflows/release.yml", ".github/workflows/docker-hub.yml"],
+      "groupName": "Publishing workflow dependencies",
+      "groupSlug": "publishing-workflow-dependencies",
+      "automerge": false
     }
   ]
 }

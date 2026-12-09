@@ -19,6 +19,7 @@ permissions:
 jobs:
   version:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     environment: release-tag
     outputs:
       tag: ${{ steps.reserve.outputs.tag }}

@@ -88,7 +88,7 @@ jobs:
         run: test "$CONTAINER_RESULT" = success
 
   release:
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
     needs: [test, build]
     permissions:
       contents: write

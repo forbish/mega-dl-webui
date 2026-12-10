@@ -8,6 +8,10 @@ on:
   schedule:
     - cron: 25 4 * * 1
 
+concurrency:
+  group: mega-codeql-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   contents: read
   security-events: write

@@ -5,6 +5,9 @@ on:
     secrets:
       DOCKERHUB_TOKEN:
         required: true
+      RELEASE_TAG_APP_PRIVATE_KEY:
+        description: Provided by the release-tag environment on the version job.
+        required: false
 
 concurrency:
   group: publish-release
@@ -16,16 +19,17 @@ permissions:
 jobs:
   version:
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
+    timeout-minutes: 10
+    environment: release-tag
     outputs:
-      tag: ${{ steps.version.outputs.tag }}
+      tag: ${{ steps.reserve.outputs.tag }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
 
-      - name: Reserve a release tag for the tested commit
+      - name: Select a release tag for the tested commit
         id: version
         shell: bash
         env:
@@ -57,16 +61,43 @@ jobs:
             next="$requested"
           fi
           tag="v$next"
-          # Reserve the tag while GitHub still allows the workflow token to tag this commit.
-          if ! git push origin "$GITHUB_SHA:refs/tags/$tag"; then
-            current=$(main_head)
-            if [[ "$current" != "$GITHUB_SHA" ]]; then
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "create=true" >> "$GITHUB_OUTPUT"
+
+      - name: Authorize release tag creation
+        if: steps.version.outputs.create == 'true'
+        id: publisher
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.RELEASE_TAG_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_TAG_APP_PRIVATE_KEY }}
+          permission-contents: write
+
+      - name: Reserve the selected tag
+        if: steps.version.outputs.tag != ''
+        id: reserve
+        shell: bash
+        env:
+          GH_TOKEN: ${{ steps.publisher.outputs.token }}
+          RELEASE_TAG: ${{ steps.version.outputs.tag }}
+          CREATE_TAG: ${{ steps.version.outputs.create }}
+        run: |
+          if [[ "$CREATE_TAG" == true ]]; then
+            main_head() { git ls-remote --exit-code origin refs/heads/main | cut -f 1; }
+            if [[ "$(main_head)" != "$GITHUB_SHA" ]]; then
               echo "A newer commit on main will publish the next release."
               exit 0
             fi
-            exit 1
+            if ! gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" \
+              -f "ref=refs/tags/$RELEASE_TAG" -f "sha=$GITHUB_SHA" --silent; then
+              if [[ "$(main_head)" != "$GITHUB_SHA" ]]; then
+                echo "A newer commit on main will publish the next release."
+                exit 0
+              fi
+              exit 1
+            fi
           fi
-          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "tag=$RELEASE_TAG" >> "$GITHUB_OUTPUT"
 
   publish:
     needs: version

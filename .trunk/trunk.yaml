@@ -12,13 +12,13 @@ plugins:
 # Many linters and tools depend on runtimes - configure them here. (https://docs.trunk.io/runtimes)
 runtimes:
   enabled:
-    - node@22.23.5 # renovate: datasource=node-version depName=trunk-node
+    - node@22.24.0 # renovate: datasource=node-version depName=trunk-node
 # This is the section where you manage your linters. (https://docs.trunk.io/check/configuration)
 lint:
   enabled:
     - actionlint@1.7.12 # renovate: datasource=github-releases depName=rhysd/actionlint
     - git-diff-check
-    - hadolint@2.15.1 # renovate: datasource=github-releases depName=hadolint/hadolint
+    - hadolint@2.16.1 # renovate: datasource=github-releases depName=hadolint/hadolint
     - markdownlint@0.50.1 # renovate: datasource=npm depName=markdownlint-cli
     - osv-scanner@2.7.1 # renovate: datasource=github-releases depName=google/osv-scanner
     - prettier@3.10.2 # renovate: datasource=npm depName=prettier

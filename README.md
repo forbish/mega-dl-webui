@@ -69,6 +69,11 @@ check waits for you to choose **Retry**, which starts that file from byte zero.
 If an existing file fails verification, it stays in place and the task reports
 a conflict.
 
+Keep a partial download's `.part` and `.part.owner` files together. The downloader
+resumes a partial only when it can confirm it belongs to the selected MEGA file.
+If an older or unrelated partial causes a conflict, move the partial and any
+ownership marker aside before starting a fresh download.
+
 > **Note:** MEGA does not publicly document a concurrent download limit, but the upstream [megajs](https://github.com/qgustavor/mega) library defaults to 4 connections per file. Aggressive concurrency may trigger temporary rate limiting from MEGA's servers.
 
 ## Building Locally
@@ -94,8 +99,11 @@ Renovate can merge dependency minor, patch, and image digest updates after the
 required tests, container smoke test, and CodeQL checks pass. Major dependency
 upgrades require review.
 
-Passing CI on `main` publishes a GitHub release and a signed container image for
-Linux amd64 and arm64. The release increments the patch version by default.
+Run the CI workflow manually on `main` to publish a GitHub release and signed
+container images for Linux amd64 and arm64 once the checks pass. The Forbish
+Release Publisher App creates the protected tag using the `release-tag`
+environment. GitHub Actions publishes the release and images. A release
+increments the patch version by default.
 For a minor or major release, bump the version in `package.json` and the lockfile
 and add the matching section to `CHANGELOG.md` in the same pull request.
 
@@ -110,7 +118,9 @@ to select an exact image on either registry.
 Configure `DOCKERHUB_NAMESPACE` and, if the login differs from the
 namespace, `DOCKERHUB_USERNAME` as repository variables. Store the write token
 as `DOCKERHUB_TOKEN` in the `docker-hub` deployment environment. The Docker Hub
-mirror workflow can also be run manually from `main` to mirror the latest release.
+mirror workflow can also be run manually from `main`. Supply a published full
+version tag to backfill it, or leave the tag blank to mirror the latest release.
+Only mirroring the latest release advances the rolling tags.
 
 ## License
 

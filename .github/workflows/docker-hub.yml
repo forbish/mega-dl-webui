@@ -2,10 +2,18 @@ name: Docker Hub mirror
 
 on:
   workflow_call:
+    inputs:
+      tag:
+        required: true
+        type: string
     secrets:
       DOCKERHUB_TOKEN:
         required: true
   workflow_dispatch:
+    inputs:
+      tag:
+        description: Published release tag to mirror. Leave blank for the latest release.
+        type: string
 
 concurrency:
   group: docker-hub-mirror
@@ -38,10 +46,17 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          REQUESTED_TAG: ${{ inputs.tag }}
         run: |
           [[ "$NAMESPACE" =~ ^[a-z0-9][a-z0-9_-]*$ ]]
-          tag=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+          tag="$REQUESTED_TAG"
+          if [[ -z "$tag" ]]; then
+            tag=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+          fi
           [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          published=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" \
+            --jq 'select(.draft == false and .prerelease == false) | .tag_name')
+          test "$published" = "$tag"
           version="${tag#v}"
           digest=$(docker buildx imagetools inspect "$SOURCE:$version" --format '{{.Manifest.Digest}}')
           [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
@@ -94,6 +109,7 @@ jobs:
         env:
           VERSION: ${{ steps.source.outputs.version }}
           DIGEST: ${{ steps.source.outputs.digest }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           if existing=$(docker buildx imagetools inspect "$DESTINATION:$VERSION" --format '{{.Manifest.Digest}}' 2>&1); then
             test "$existing" = "$DIGEST"
@@ -106,6 +122,9 @@ jobs:
           actual=$(docker buildx imagetools inspect "$DESTINATION:$VERSION" --format '{{.Manifest.Digest}}')
           test "$actual" = "$DIGEST"
           cosign sign --yes "$DESTINATION@$DIGEST"
-          docker buildx imagetools create \
-            --tag "$DESTINATION:latest" --tag "$DESTINATION:${VERSION%.*}" --tag "$DESTINATION:${VERSION%%.*}" \
-            "$DESTINATION@$DIGEST"
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+          if [[ "$latest" == "v$VERSION" ]]; then
+            docker buildx imagetools create \
+              --tag "$DESTINATION:latest" --tag "$DESTINATION:${VERSION%.*}" --tag "$DESTINATION:${VERSION%%.*}" \
+              "$DESTINATION@$DIGEST"
+          fi

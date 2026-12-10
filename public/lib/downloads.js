@@ -160,20 +160,6 @@ export async function clearFinished() {
       const data = await res.json();
       throw new Error(data.error || "Clear failed");
     }
-    const clearable = new Set([
-      TASK_STATUS.COMPLETED,
-      TASK_STATUS.SKIPPED,
-      TASK_STATUS.CANCELLED,
-    ]);
-    for (const [id, task] of state.downloads) {
-      if (clearable.has(task.status)) {
-        if (state.downloadCounts[task.status] > 0) {
-          state.downloadCounts[task.status]--;
-        }
-        state.downloads.delete(id);
-      }
-    }
-    renderDownloads();
   } catch (err) {
     showToast(err.message, "error");
   }

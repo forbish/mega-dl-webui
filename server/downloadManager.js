@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { EventEmitter } from "node:events";
 import fs from "node:fs";
 import path from "node:path";
@@ -121,7 +122,8 @@ export class DownloadManager extends EventEmitter {
         continue;
       }
       const partPath = task.destPath + ".part";
-      const paths = [task.destPath, partPath];
+      const ownerPath = partPath + ".owner";
+      const paths = [task.destPath, partPath, ownerPath];
       if (task._controller || paths.some((file) => this.activePaths.has(file))) {
         index++;
         continue;
@@ -129,7 +131,7 @@ export class DownloadManager extends EventEmitter {
       this.queue.splice(index, 1);
       paths.forEach((file) => this.activePaths.add(file));
       this.activeCount++;
-      this._downloadTask(task, partPath).finally(() => {
+      this._downloadTask(task, partPath, ownerPath).finally(() => {
         paths.forEach((file) => this.activePaths.delete(file));
         this.activeCount--;
         this._processQueue();
@@ -137,7 +139,7 @@ export class DownloadManager extends EventEmitter {
     }
   }
 
-  async _downloadTask(task, partPath) {
+  async _downloadTask(task, partPath, ownerPath) {
     const controller = new AbortController();
     const { signal } = controller;
     task._controller = controller;
@@ -171,11 +173,10 @@ export class DownloadManager extends EventEmitter {
       }
 
       fs.mkdirSync(path.dirname(task.destPath), { recursive: true });
-      const stat = task._restartFromZero
-        ? undefined
-        : fs.statSync(partPath, { throwIfNoEntry: false });
-      if (stat?.size !== task.size) {
-        let start = stat?.size < task.size ? stat.size : 0;
+      const ownedSize = this._preparePartial(task, megaNode, partPath, ownerPath);
+      const partialSize = task._restartFromZero ? undefined : ownedSize;
+      if (partialSize !== task.size) {
+        let start = partialSize < task.size ? partialSize : 0;
         for (let retries = 0; ; retries++) {
           await this._transferTask(task, megaNode, partPath, start, signal);
           const size = fs.statSync(partPath).size;
@@ -200,6 +201,13 @@ export class DownloadManager extends EventEmitter {
         throw new Error(`Destination already exists: ${task.name}`);
       }
       fs.renameSync(partPath, task.destPath);
+      try {
+        fs.unlinkSync(ownerPath);
+      } catch (error) {
+        console.warn(
+          `Could not remove the partial ownership marker for ${task.name}: ${error.code}`,
+        );
+      }
       task.status = TASK_STATUS.COMPLETED;
       task.bytesDownloaded = task.size;
       task.completedAt = new Date().toISOString();
@@ -224,11 +232,51 @@ export class DownloadManager extends EventEmitter {
     }
   }
 
+  _preparePartial(task, megaNode, partPath, ownerPath) {
+    if (!megaNode.downloadId || megaNode.key?.length !== 32) {
+      throw new Error(`Cannot identify the MEGA source for ${task.name}`);
+    }
+
+    const part = fs.lstatSync(partPath, { throwIfNoEntry: false, bigint: true });
+    const owner = fs.lstatSync(ownerPath, { throwIfNoEntry: false });
+    const fingerprint = (stat) =>
+      createHash("sha256")
+        .update(
+          JSON.stringify([megaNode.downloadId, task.size, `${stat.dev}:${stat.ino}`]),
+        )
+        .update(megaNode.key)
+        .digest("hex");
+    if (part) {
+      if (!part.isFile() || !owner?.isFile() || owner.size !== 64) {
+        throw new Error(`Partial file has an unknown source: ${task.name}`);
+      }
+      if (fs.readFileSync(ownerPath, "utf8") !== fingerprint(part)) {
+        throw new Error(
+          `Partial file belongs to a different MEGA file or has been replaced: ${task.name}`,
+        );
+      }
+      return Number(part.size);
+    }
+    if (owner) {
+      throw new Error(`Partial file ownership marker already exists: ${task.name}`);
+    }
+
+    // Reserve the data file first so a crash cannot leave a marker that claims unknown bytes.
+    const fd = fs.openSync(partPath, "wx");
+    try {
+      fs.writeFileSync(ownerPath, fingerprint(fs.fstatSync(fd, { bigint: true })), {
+        flag: "wx",
+      });
+    } finally {
+      fs.closeSync(fd);
+    }
+  }
+
   async _transferTask(task, megaNode, partPath, start, signal) {
     signal.throwIfAborted();
     task.bytesDownloaded = start;
     task.status = this.paused ? TASK_STATUS.PAUSED : TASK_STATUS.DOWNLOADING;
-    const tracker = new ProgressTracker(task.size);
+    const tracker = new ProgressTracker();
     tracker.reset(start);
     task._tracker = tracker;
     const { stream } = megaClient.downloadFile(megaNode, {

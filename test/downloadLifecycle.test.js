@@ -8,6 +8,7 @@ import { test } from "node:test";
 import { encrypt, File } from "megajs";
 import { TASK_STATUS } from "../server/constants.js";
 import { DownloadManager } from "../server/downloadManager.js";
+import { getNodeById } from "../server/megaClient.js";
 
 async function setup(t, options, file) {
   const downloadDir = fs.mkdtempSync(path.join(os.tmpdir(), "mega-dl-test-"));
@@ -16,10 +17,13 @@ async function setup(t, options, file) {
   t.after(() => {
     fs.rmSync(dest, { force: true });
     fs.rmSync(part, { force: true });
+    fs.rmSync(part + ".owner", { force: true });
     fs.rmdirSync(downloadDir);
   });
-  t.mock.method(File, "fromURL", () => ({
+  t.mock.method(File, "fromURL", (downloadId) => ({
     name: path.basename(dest),
+    downloadId,
+    key: Buffer.alloc(32),
     size: 4,
     api: {},
     async loadAttributes() {},
@@ -40,6 +44,22 @@ function waitForTask(manager, ...statuses) {
     };
     manager.on("task:update", update);
   });
+}
+
+async function seedPartial(manager, id, part, contents) {
+  const source = getNodeById(id);
+  const download = source.download;
+  source.download = () => {
+    throw new Error("Fixture transfer stopped");
+  };
+  try {
+    const failed = waitForTask(manager, TASK_STATUS.FAILED);
+    await manager.enqueueFiles([id]);
+    assert.equal((await failed).error, "Fixture transfer stopped");
+  } finally {
+    source.download = download;
+  }
+  fs.writeFileSync(part, contents);
 }
 
 test("sorts folder filenames numerically and keeps the input order for equal numbers", async (t) => {
@@ -67,7 +87,7 @@ test("sorts folder filenames numerically and keeps the input order for equal num
 test("promotes a complete partial without another transfer", async (t) => {
   const download = t.mock.fn();
   const { manager, id, dest, part } = await setup(t, { verifyDownloads: false }, { download });
-  fs.writeFileSync(part, "data");
+  await seedPartial(manager, id, part, "data");
 
   const completed = waitForTask(manager, TASK_STATUS.COMPLETED);
   await manager.enqueueFiles([id]);
@@ -180,7 +200,7 @@ test("waits for a manual retry after a complete partial fails verification", asy
     key: await keyFor("data"),
     download,
   });
-  fs.writeFileSync(part, "bad!");
+  await seedPartial(manager, id, part, "bad!");
 
   const checked = waitForTask(manager, TASK_STATUS.FAILED, TASK_STATUS.COMPLETED);
   await manager.enqueueFiles([id]);
@@ -205,7 +225,7 @@ test("restarts a failed resumed download from zero when the user retries", async
     key: await keyFor("data"),
     download,
   });
-  fs.writeFileSync(part, "xx");
+  await seedPartial(manager, id, part, "xx");
   let verifications = 0;
   manager.on("task:update", ({ status }) => {
     if (status === TASK_STATUS.VERIFYING) verifications++;
@@ -275,9 +295,91 @@ test("keeps a short partial when its retry makes no progress", async (t) => {
   assert.equal(fs.readFileSync(part, "utf8"), "ab");
 });
 
+test("preserves a partial when a different share has the same file name and size", async (t) => {
+  const download = t.mock.fn(({ start }) =>
+    Readable.from([Buffer.from(start === 0 ? "ab" : "CD")]),
+  );
+  const { manager, id, dest, part } = await setup(t, { verifyDownloads: false, retryCount: 0 }, {
+    download,
+  });
+
+  const firstFailed = waitForTask(manager, TASK_STATUS.FAILED);
+  await manager.enqueueFiles([id]);
+  await firstFailed;
+
+  const other = await manager.addUrl("other-share");
+  const checked = waitForTask(manager, TASK_STATUS.FAILED, TASK_STATUS.COMPLETED);
+  await manager.enqueueFiles([other.id]);
+  const task = await checked;
+  assert.equal(task.status, TASK_STATUS.FAILED);
+  assert.match(task.error, /partial.*different MEGA file/i);
+  assert.equal(download.mock.callCount(), 1);
+  assert.equal(fs.readFileSync(part, "utf8"), "ab");
+  assert.equal(fs.existsSync(dest), false);
+});
+
+test("resumes an owned partial after the same link is loaded into a new manager", async (t) => {
+  const download = t.mock.fn(({ start }) =>
+    Readable.from([Buffer.from(start === 0 ? "ab" : "cd")]),
+  );
+  const options = { verifyDownloads: false, retryCount: 0 };
+  const { manager, id, dest, part } = await setup(t, options, { download });
+
+  const failed = waitForTask(manager, TASK_STATUS.FAILED);
+  await manager.enqueueFiles([id]);
+  await failed;
+
+  const restarted = new DownloadManager(path.dirname(dest), options);
+  const same = await restarted.addUrl("unused");
+  assert.notEqual(same.id, id);
+  const checked = waitForTask(restarted, TASK_STATUS.FAILED, TASK_STATUS.COMPLETED);
+  await restarted.enqueueFiles([same.id]);
+  assert.equal((await checked).status, TASK_STATUS.COMPLETED);
+  assert.deepEqual(download.mock.calls.map(({ arguments: [opts] }) => opts.start), [0, 2]);
+  assert.equal(fs.readFileSync(dest, "utf8"), "abcd");
+  assert.equal(fs.existsSync(part + ".owner"), false);
+});
+
+test("rejects and keeps a legacy partial whose source is unknown", async (t) => {
+  const download = t.mock.fn(() => Readable.from([Buffer.from("cd")]));
+  const { manager, id, dest, part } = await setup(t, { verifyDownloads: false }, { download });
+  fs.writeFileSync(part, "ab");
+
+  const checked = waitForTask(manager, TASK_STATUS.FAILED, TASK_STATUS.COMPLETED);
+  await manager.enqueueFiles([id]);
+  const task = await checked;
+  assert.equal(task.status, TASK_STATUS.FAILED);
+  assert.match(task.error, /partial.*unknown source/i);
+  assert.equal(download.mock.callCount(), 0);
+  assert.equal(fs.readFileSync(part, "utf8"), "ab");
+  assert.equal(fs.existsSync(dest), false);
+});
+
+test("keeps a stale ownership marker and the replacement partial untouched", async (t) => {
+  const download = t.mock.fn(() => Readable.from([Buffer.from("cd")]));
+  const { manager, id, dest, part } = await setup(t, { verifyDownloads: false }, { download });
+  await seedPartial(manager, id, part, "ab");
+  const moved = part + ".saved";
+  fs.renameSync(part, moved);
+
+  try {
+    fs.writeFileSync(part, "xx");
+    const marker = fs.readFileSync(part + ".owner", "utf8");
+    const checked = waitForTask(manager, TASK_STATUS.FAILED, TASK_STATUS.COMPLETED);
+    await manager.enqueueFiles([id]);
+    assert.match((await checked).error, /partial.*replaced/i);
+    assert.equal(download.mock.callCount(), 0);
+    assert.equal(fs.readFileSync(part, "utf8"), "xx");
+    assert.equal(fs.readFileSync(part + ".owner", "utf8"), marker);
+    assert.equal(fs.existsSync(dest), false);
+  } finally {
+    fs.rmSync(moved, { force: true });
+  }
+});
+
 test("cancels active verification and serializes an immediate retry", async (t) => {
   const { manager, id, dest, part } = await setup(t, {}, { key: Buffer.alloc(32) });
-  fs.writeFileSync(part, "data");
+  await seedPartial(manager, id, part, "data");
   const firstRead = new PassThrough();
   let reads = 0;
   t.mock.method(fs, "createReadStream", () => {

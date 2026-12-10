@@ -26,6 +26,7 @@
 - **`clearFinished` clears completed, skipped, and cancelled** — failed tasks stay visible for retry
 - **Session cleanup**: A skip-only selection retains the share until Clear Finished. Automatic cleanup requires at least one completed transfer and no remaining pending, active, failed, or cancelled tasks
 - **Destination checks**: Tasks with the same destination or partial path wait for the active task. Same-size existing files must pass MAC verification before skipping when enabled. A conflict leaves the existing file in place
+- **Partial ownership**: A `.part.owner` marker binds a partial to its MEGA source and local file identity. Missing or mismatched markers leave the files in place and fail the task
 - **`VERIFY_DOWNLOADS` env var**: `!== "false"` — any value other than the exact string `"false"` enables verification
 - **MAC verification**: Requires a 32-byte MEGA file key. The download worker checks the saved length before verifying the file on disk
 
@@ -34,7 +35,7 @@
 - `npm run dev` — Node `--watch` mode for local development
 - `npm test` — Node.js built-in test runner (`node --test test/*.test.js`)
 - `docker compose -f compose.dev.yaml up -d --build` — local containerized run
-- Tag `v*` → multi-arch GHCR release (requires matching `## [x.y.z]` entry in CHANGELOG.md)
+- Manually dispatch CI on `main` to publish a multi-arch release after the checks pass. The Forbish Release Publisher App creates the protected version tag
 - Branch ruleset requires `test`, `build`, `analyze` status checks — all changes go through PRs
 - `POST /api/demo` — dev-only endpoint to populate fake tasks for screenshots (guarded by `NODE_ENV === "development"`). Demo tasks carry `_demo: true` — `retryTask` silently skips them to avoid hitting missing MEGA nodes
 

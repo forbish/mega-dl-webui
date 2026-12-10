@@ -1,10 +1,8 @@
 export class ProgressTracker {
-  constructor(totalSize) {
-    this.totalSize = totalSize;
+  constructor() {
     this.lastUpdate = Date.now();
     this.lastBytes = 0;
     this.speed = 0;
-    this.eta = 0;
     this.updateThreshold = 250; // milliseconds
   }
 
@@ -12,7 +10,6 @@ export class ProgressTracker {
     this.lastUpdate = Date.now();
     this.lastBytes = currentBytes;
     this.speed = 0;
-    this.eta = 0;
   }
 
   shouldUpdate() {
@@ -29,13 +26,11 @@ export class ProgressTracker {
     // Avoid division by zero in speed calculation
     if (elapsed > 0) {
       this.speed = bytesDelta / elapsed;
-      const remaining = this.totalSize - bytesDownloaded;
-      this.eta = this.speed > 0 ? remaining / this.speed : 0;
     }
 
     this.lastUpdate = now;
     this.lastBytes = bytesDownloaded;
 
-    return { speed: this.speed, eta: this.eta };
+    return { speed: this.speed };
   }
 }

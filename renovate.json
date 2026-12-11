@@ -78,7 +78,7 @@
       "enabled": false
     },
     {
-      "matchFileNames": [".github/workflows/release.yml", ".github/workflows/docker-hub.yml"],
+      "matchFileNames": [".github/workflows/ci.yml", ".github/workflows/release.yml", ".github/workflows/docker-hub.yml"],
       "groupName": "Publishing workflow dependencies",
       "groupSlug": "publishing-workflow-dependencies",
       "automerge": false

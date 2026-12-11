@@ -99,6 +99,12 @@ Renovate can merge dependency minor, patch, and image digest updates after the
 required tests, container smoke test, and CodeQL checks pass. Major dependency
 upgrades require review.
 
+When Renovate auto-merges a dependency-only PR, CI publishes the tested commit
+on protected `main` as the next patch release, including earlier unreleased
+changes. The automatic path covers changes to the Node version, Dockerfile, and
+npm manifest or lockfile. An explicit version newer than the next patch waits
+for manual dispatch.
+
 Run the CI workflow manually on `main` to publish a GitHub release and signed
 container images for Linux amd64 and arm64 once the checks pass. The Forbish
 Release Publisher App creates the protected tag using the `release-tag`

@@ -17,6 +17,11 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      renovate_release: ${{ steps.renovate_release.outputs.eligible }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -30,6 +35,13 @@ jobs:
       - run: npm ci
 
       - run: npm test
+
+      - name: Check whether Renovate merged a dependency update
+        if: github.event_name == 'push' && github.ref_protected
+        id: renovate_release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/renovate-release.mjs
 
   container:
     name: Container (${{ matrix.platform }})
@@ -92,7 +104,9 @@ jobs:
         run: test "$CONTAINER_RESULT" = success
 
   release:
-    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
+    if: >-
+      github.ref == 'refs/heads/main' && github.ref_protected &&
+      (github.event_name == 'workflow_dispatch' || needs.test.outputs.renovate_release == 'true')
     needs: [test, build]
     permissions:
       contents: write

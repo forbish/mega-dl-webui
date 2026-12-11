@@ -35,7 +35,7 @@
 - `npm run dev` — Node `--watch` mode for local development
 - `npm test` — Node.js built-in test runner (`node --test test/*.test.js`)
 - `docker compose -f compose.dev.yaml up -d --build` — local containerized run
-- Manually dispatch CI on `main` to publish a multi-arch release after the checks pass. The Forbish Release Publisher App creates the protected version tag
+- An eligible Renovate automerge can publish the next patch release after CI passes on protected `main`. Manually dispatch CI on `main` for other releases. The Forbish Release Publisher App creates the protected version tag.
 - Branch ruleset requires `test`, `build`, `analyze` status checks — all changes go through PRs
 - `POST /api/demo` — dev-only endpoint to populate fake tasks for screenshots (guarded by `NODE_ENV === "development"`). Demo tasks carry `_demo: true` — `retryTask` silently skips them to avoid hitting missing MEGA nodes
 

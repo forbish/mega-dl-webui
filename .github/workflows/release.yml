@@ -57,6 +57,10 @@ jobs:
           requested=$(node -p "require('./package.json').version")
           [[ "$requested" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           if [[ $(printf '%s\n' "$next" "$requested" | sort -V | tail -n 1) != "$next" ]]; then
+            if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+              echo "The requested version needs a manual release."
+              exit 0
+            fi
             grep -Fq "## [$requested]" CHANGELOG.md
             next="$requested"
           fi

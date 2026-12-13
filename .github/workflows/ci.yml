@@ -139,3 +139,5 @@ jobs:
     uses: ./.github/workflows/prepare-node-release-pr.yml
     with:
       automerge: true
+    secrets:
+      RELEASE_PR_APP_PRIVATE_KEY: ${{ secrets.RELEASE_PR_APP_PRIVATE_KEY }}

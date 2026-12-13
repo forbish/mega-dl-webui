@@ -6,6 +6,10 @@ on:
       automerge:
         default: false
         type: boolean
+    secrets:
+      RELEASE_PR_APP_PRIVATE_KEY:
+        description: Signing key read from the release-pr environment in the called job
+        required: true
 
 permissions:
   contents: read

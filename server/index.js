@@ -163,16 +163,17 @@ downloadManager.on("task:update", (task) => {
   broadcastQueue.set(task.id, task);
 });
 
+function fullStatusMessage() {
+  return JSON.stringify({
+    type: WS_MESSAGE.STATUS,
+    tasks: downloadManager.getStatus(),
+    paused: downloadManager.paused,
+  });
+}
+
 function broadcastFullStatus() {
   broadcastQueue.clear();
-  broadcastToClients(
-    wss,
-    JSON.stringify({
-      type: WS_MESSAGE.STATUS,
-      tasks: downloadManager.getStatus(),
-      paused: downloadManager.paused,
-    }),
-  );
+  broadcastToClients(wss, fullStatusMessage());
 }
 
 wss.on("connection", (ws) => {
@@ -182,13 +183,7 @@ wss.on("connection", (ws) => {
     ws.isAlive = true;
   });
   try {
-    ws.send(
-      JSON.stringify({
-        type: WS_MESSAGE.STATUS,
-        tasks: downloadManager.getStatus(),
-        paused: downloadManager.paused,
-      }),
-    );
+    ws.send(fullStatusMessage());
   } catch {
     /* client disconnected */
   }

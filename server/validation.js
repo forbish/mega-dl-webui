@@ -7,7 +7,7 @@ export function isValidMegaUrl(url) {
 }
 
 export function requireArray(value, name) {
-  if (!value || !Array.isArray(value)) {
+  if (!Array.isArray(value)) {
     const err = new Error(`${name} must be an array`);
     err.status = 400;
     throw err;

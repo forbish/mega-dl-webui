@@ -22,9 +22,7 @@ describe("DownloadManager", () => {
         startedAt: null,
         completedAt: null,
         _stream: null,
-        _verifyStream: null,
         _tracker: { speed: 0 },
-        _existingStat: null,
       };
 
       const clean = dm._sanitizeTask(task);
@@ -34,9 +32,7 @@ describe("DownloadManager", () => {
       assert.equal(clean.size, 1024);
       assert.equal(clean.status, "pending");
       assert.equal(clean._stream, undefined);
-      assert.equal(clean._verifyStream, undefined);
       assert.equal(clean._tracker, undefined);
-      assert.equal(clean._existingStat, undefined);
       assert.equal(clean.destPath, undefined);
     });
   });
@@ -68,7 +64,6 @@ describe("DownloadManager", () => {
         startedAt: null,
         completedAt: new Date().toISOString(),
         _stream: null,
-        _existingStat: null,
       };
       dm.tasks.set("s1-0", task);
       dm.cancelTask("s1-0");
@@ -96,7 +91,6 @@ describe("DownloadManager", () => {
         startedAt: null,
         completedAt: null,
         _stream: null,
-        _existingStat: null,
         _demo: false,
       };
       dm.tasks.set("s1-0", task);
@@ -126,7 +120,6 @@ describe("DownloadManager", () => {
         startedAt: null,
         completedAt: null,
         _stream: null,
-        _existingStat: null,
       });
 
       dm.tasks.set("s1-0", makeTask("s1-0", TASK_STATUS.COMPLETED));
@@ -155,7 +148,6 @@ describe("DownloadManager", () => {
         startedAt: null,
         completedAt: null,
         _stream: null,
-        _existingStat: null,
       });
 
       dm.tasks.set("s1-0", makeTask("s1-0", TASK_STATUS.PAUSED));
@@ -255,7 +247,6 @@ describe("DownloadManager", () => {
         startedAt: new Date().toISOString(),
         completedAt: null,
         _stream: fakeStream,
-        _existingStat: null,
       };
       dm.tasks.set("s1-0", task);
 
@@ -281,7 +272,6 @@ describe("DownloadManager", () => {
         startedAt: new Date().toISOString(),
         completedAt: null,
         _stream: fakeStream,
-        _existingStat: null,
       };
       dm.tasks.set("s1-0", task);
 
@@ -308,7 +298,6 @@ describe("DownloadManager", () => {
         startedAt: null,
         completedAt: null,
         _stream: null,
-        _existingStat: null,
       };
       dm.tasks.set("s1-0", pending);
 
@@ -331,7 +320,6 @@ describe("DownloadManager", () => {
         startedAt: new Date().toISOString(),
         completedAt: null,
         _stream: null,
-        _existingStat: null,
       };
       dm.tasks.set("s1-0", task);
 
@@ -372,7 +360,6 @@ describe("DownloadManager", () => {
         startedAt: new Date().toISOString(),
         completedAt: null,
         _stream: fakeStream,
-        _existingStat: null,
       };
       dm.tasks.set("s1-0", task);
 
@@ -397,7 +384,6 @@ describe("DownloadManager", () => {
         startedAt: null,
         completedAt: null,
         _stream: null,
-        _existingStat: null,
       };
       const failed = {
         id: "s1-1",
@@ -411,7 +397,6 @@ describe("DownloadManager", () => {
         startedAt: null,
         completedAt: null,
         _stream: null,
-        _existingStat: null,
       };
       dm.tasks.set("s1-0", pending);
       dm.tasks.set("s1-1", failed);
@@ -437,7 +422,6 @@ describe("DownloadManager", () => {
         startedAt: new Date().toISOString(),
         completedAt: null,
         _stream: null,
-        _existingStat: null,
       };
       dm.tasks.set("s1-0", task);
 
@@ -464,7 +448,6 @@ describe("DownloadManager", () => {
         startedAt: null,
         completedAt: null,
         _stream: null,
-        _existingStat: null,
       };
       dm.tasks.set("s1-0", task);
 
@@ -492,7 +475,6 @@ describe("DownloadManager", () => {
         startedAt: null,
         completedAt: null,
         _stream: fakeStream,
-        _existingStat: null,
       };
       dm.tasks.set("s1-0", task);
 
@@ -516,7 +498,6 @@ describe("DownloadManager", () => {
         startedAt: null,
         completedAt: null,
         _stream: null,
-        _existingStat: null,
       };
       dm.tasks.set("s1-0", task);
 

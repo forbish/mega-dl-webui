@@ -21,11 +21,7 @@ const STATUS_ORDER = {
 
 const STATUS_CONFIG = {
   [TASK_STATUS.DOWNLOADING]: {
-    detail: (task) => {
-      const pct =
-        task.size > 0
-          ? Math.round((task.bytesDownloaded / task.size) * 100)
-          : 0;
+    detail: (task, pct) => {
       const speedStr = task.speed > 0 ? ` — ${formatSpeed(task.speed)}` : "";
       const etaStr =
         task.speed > 0
@@ -171,7 +167,7 @@ function renderDownloadCard(task) {
   const config = STATUS_CONFIG[task.status] || {};
   const detailText =
     typeof config.detail === "function"
-      ? config.detail(task)
+      ? config.detail(task, pct)
       : config.detail || "";
 
   const cancelHtml = config.canCancel
@@ -282,7 +278,7 @@ export function updateDownloads(tasks) {
   }
 }
 
-export function updatePauseButton() {
+function updatePauseButton() {
   const btn = $("#pause-resume");
   const hasActive =
     state.downloadCounts.downloading > 0 ||

@@ -22,13 +22,11 @@ export function assertPathSafe(basePath, targetPath) {
   }
 }
 
-export function broadcastToClients(wss, message, excludeClient = null) {
-  const msgStr =
-    typeof message === "string" ? message : JSON.stringify(message);
+export function broadcastToClients(wss, message) {
   for (const client of wss.clients) {
-    if (client.readyState === 1 && client !== excludeClient) {
+    if (client.readyState === 1) {
       try {
-        client.send(msgStr);
+        client.send(message);
       } catch {
         // client disconnected
       }

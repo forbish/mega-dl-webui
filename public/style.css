@@ -120,6 +120,13 @@ body::before {
 
 /* Header */
 
+header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: linear-gradient(180deg, var(--bg-primary), transparent);
+}
+
 .header-content {
   max-width: 990px;
   margin: 0 auto;
@@ -150,7 +157,6 @@ body::before {
 }
 
 #theme-toggle {
-  position: relative;
   border-radius: var(--radius);
   padding: 6px;
   cursor: pointer;
@@ -168,17 +174,6 @@ body::before {
 
 #theme-toggle:hover {
   background: var(--bg-secondary);
-}
-
-#theme-toggle[data-mode="system"]::after {
-  content: "";
-  position: absolute;
-  right: 6px;
-  bottom: 6px;
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  background: currentColor;
 }
 
 .theme-icon-moon {
@@ -201,14 +196,6 @@ body::before {
   :root:not([data-theme="light"]) .theme-icon-moon {
     display: inline;
   }
-}
-
-[data-theme="light"] .theme-icon-sun {
-  display: inline;
-}
-
-[data-theme="light"] .theme-icon-moon {
-  display: none;
 }
 
 /* Main */
@@ -453,7 +440,6 @@ main {
 
 .tree-icon {
   color: var(--text-secondary);
-  flex-shrink: 0;
 }
 
 .tree-icon.folder {
@@ -566,7 +552,6 @@ main {
   font-size: 1.23rem;
   letter-spacing: -0.025em;
   font-weight: 600;
-  margin-bottom: 0;
 }
 
 .clear-btn {
@@ -585,7 +570,6 @@ main {
 
 .clear-btn:hover {
   background: var(--bg-tertiary);
-  color: var(--text-primary);
 }
 
 .clear-btn.hidden {
@@ -698,10 +682,6 @@ main {
 
 .status-completed .dl-progress-fill {
   background: var(--success);
-}
-
-.status-verifying .dl-progress-fill {
-  background: var(--accent);
 }
 
 .status-failed .dl-progress-fill {

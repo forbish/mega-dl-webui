@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-test("theme switches away from the system setting and can return to it", async (t) => {
-  const button = { dataset: {}, setAttribute: t.mock.fn() };
+test("theme follows the OS until the user toggles between light and dark", async (t) => {
+  const button = { setAttribute: t.mock.fn() };
   const root = { dataset: {} };
   const system = { matches: false, addEventListener: t.mock.fn() };
   const storage = new Map();
@@ -11,29 +11,35 @@ test("theme switches away from the system setting and can return to it", async (
   const localStorage = {
     getItem: (key) => storage.get(key),
     setItem: (key, value) => storage.set(key, value),
-    removeItem: (key) => storage.delete(key),
   };
   Object.defineProperty(globalThis, "localStorage", { value: localStorage });
 
   const { initTheme, toggleTheme } = await import("../public/lib/theme.js");
   initTheme();
-  assert.equal(button.dataset.mode, "system");
   assert.equal(root.dataset.theme, undefined);
+  assert.equal(button.title, "Switch to dark mode");
+
+  system.matches = true;
+  system.addEventListener.mock.calls[0].arguments[1]();
+  assert.equal(root.dataset.theme, undefined);
+  assert.equal(button.title, "Switch to light mode");
+
+  toggleTheme();
+  assert.equal(root.dataset.theme, "light");
+  assert.equal(storage.get("theme"), "light");
 
   toggleTheme();
   assert.equal(root.dataset.theme, "dark");
   assert.equal(storage.get("theme"), "dark");
 
+  system.matches = false;
+  system.addEventListener.mock.calls[0].arguments[1]();
+  assert.equal(root.dataset.theme, "dark");
+  assert.equal(button.title, "Switch to light mode");
   toggleTheme();
   assert.equal(root.dataset.theme, "light");
 
-  toggleTheme();
-  assert.equal(root.dataset.theme, undefined);
-  assert.equal(storage.has("theme"), false);
-
-  system.matches = true;
-  system.addEventListener.mock.calls[0].arguments[1]();
-  assert.match(button.title, /System \(dark\)/);
-  toggleTheme();
+  delete root.dataset.theme;
+  initTheme();
   assert.equal(root.dataset.theme, "light");
 });

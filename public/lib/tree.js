@@ -32,7 +32,7 @@ function renderTreeNode(node, depth) {
     ? `<div class="tree-children" data-parent="${escapeHtml(node.id)}">${node.children.map((c) => renderTreeNode(c, depth + 1)).join("")}</div>`
     : "";
 
-  return `<div class="tree-item" data-id="${escapeHtml(node.id)}" data-dir="${isDir}" style="--depth:${depth}">
+  return `<div class="tree-item" style="--depth:${depth}">
     ${toggleHtml}
     <input type="checkbox" class="tree-checkbox" data-id="${escapeHtml(node.id)}" data-dir="${isDir}">
     ${iconHtml}
@@ -72,8 +72,8 @@ export function handleTreeClick(e) {
 
   const checkbox = item.querySelector(".tree-checkbox");
   const toggle = item.querySelector(".tree-toggle:not(.placeholder)");
-  const isDir = item.dataset.dir === "true";
-  const nodeId = item.dataset.id;
+  const isDir = checkbox.dataset.dir === "true";
+  const nodeId = checkbox.dataset.id;
 
   if (e.target.closest(".tree-checkbox")) {
     const isChecked = checkbox.checked;

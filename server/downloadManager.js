@@ -209,7 +209,6 @@ export class DownloadManager extends EventEmitter {
         );
       }
       task.status = TASK_STATUS.COMPLETED;
-      task.bytesDownloaded = task.size;
       task.completedAt = new Date().toISOString();
       console.log(`Completed: ${task.name}`);
     } catch (err) {

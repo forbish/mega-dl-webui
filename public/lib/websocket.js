@@ -1,10 +1,9 @@
 import { TASK_STATUS, WS_MESSAGE } from "./constants.js";
-import { state } from "./state.js";
+import { emptyDownloadCounts, state } from "./state.js";
 import {
   updateDownloads,
   renderDownloads,
   checkAllDoneNotification,
-  updatePauseButton,
 } from "./downloads.js";
 
 let reconnectDelay = 1000;
@@ -27,16 +26,7 @@ export function connectWs() {
 
     if (msg.type === WS_MESSAGE.STATUS && Array.isArray(msg.tasks)) {
       state.downloads.clear();
-      state.downloadCounts = {
-        pending: 0,
-        downloading: 0,
-        paused: 0,
-        verifying: 0,
-        completed: 0,
-        skipped: 0,
-        failed: 0,
-        cancelled: 0,
-      };
+      state.downloadCounts = emptyDownloadCounts();
       for (const task of msg.tasks) {
         state.downloads.set(task.id, task);
         state.downloadCounts[task.status] =
@@ -44,7 +34,6 @@ export function connectWs() {
       }
       if (typeof msg.paused === "boolean") {
         state.paused = msg.paused;
-        updatePauseButton();
       }
       renderDownloads();
     } else if (

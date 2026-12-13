@@ -1,18 +1,16 @@
+import { TASK_STATUS } from "./constants.js";
 import { TreeSelection } from "./tree-selection.js";
+
+export function emptyDownloadCounts() {
+  return Object.fromEntries(
+    Object.values(TASK_STATUS).map((status) => [status, 0]),
+  );
+}
 
 export const state = {
   selection: new TreeSelection(),
   downloads: new Map(),
-  downloadCounts: {
-    pending: 0,
-    downloading: 0,
-    paused: 0,
-    verifying: 0,
-    completed: 0,
-    skipped: 0,
-    failed: 0,
-    cancelled: 0,
-  },
+  downloadCounts: emptyDownloadCounts(),
   allDoneNotified: false,
   paused: false,
 };

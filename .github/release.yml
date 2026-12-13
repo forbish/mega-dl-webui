@@ -2,9 +2,6 @@ changelog:
   exclude:
     labels:
       - skip-changelog
-    authors:
-      - renovate[bot]
-      - dependabot[bot]
   categories:
     - title: 🚀 Features
       labels:
@@ -22,3 +19,6 @@ changelog:
         - chore
         - maintenance
         - documentation
+    - title: Other Changes
+      labels:
+        - "*"

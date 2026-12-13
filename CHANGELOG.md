@@ -7,6 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Add a glass interface with light and dark backgrounds that follow the system theme.
 - Resume partial downloads only when the ownership marker matches the MEGA source and the local file.
 - Publish a tested patch release after eligible Renovate automerges on protected `main`.
 - Move Renovate configuration to `.github/renovate.json5` and update the social preview.

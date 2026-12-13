@@ -122,20 +122,24 @@
     <header>
       <div class="header-content">
         <h1>
-          <svg class="icon icon-lg" aria-hidden="true">
-            <use href="#icon-download" />
-          </svg>
+          <span class="brand-icon">
+            <svg class="icon icon-lg" aria-hidden="true">
+              <use href="#icon-download" />
+            </svg>
+          </span>
           MEGA Downloader
         </h1>
         <button
           id="theme-toggle"
-          title="Toggle theme"
-          aria-label="Toggle theme"
+          class="glass"
+          type="button"
+          aria-label="Theme: System"
+          data-mode="system"
         >
-          <svg class="icon theme-icon-sun">
+          <svg class="icon theme-icon-sun" aria-hidden="true">
             <use href="#icon-sun" />
           </svg>
-          <svg class="icon theme-icon-moon">
+          <svg class="icon theme-icon-moon" aria-hidden="true">
             <use href="#icon-moon" />
           </svg>
         </button>
@@ -145,7 +149,7 @@
     <main>
       <section class="url-input">
         <form id="url-form">
-          <div class="input-group">
+          <div class="input-group glass">
             <input
               type="url"
               id="mega-url"
@@ -163,7 +167,7 @@
         </form>
       </section>
 
-      <section id="file-browser" class="file-browser hidden">
+      <section id="file-browser" class="file-browser glass hidden">
         <div class="browser-header">
           <h2 id="folder-name">Folder Name</h2>
           <div class="browser-actions">
@@ -180,7 +184,7 @@
         <div id="file-tree" class="file-tree"></div>
       </section>
 
-      <section id="downloads-section" class="downloads-section">
+      <section id="downloads-section" class="downloads-section glass">
         <div class="downloads-header">
           <h2>Downloads</h2>
           <div class="downloads-header-actions">
@@ -198,7 +202,11 @@
             <button id="clear-finished" class="clear-btn hidden">
               Clear Finished
             </button>
-            <button id="pause-resume" class="clear-btn hidden" title="Pause all downloads">
+            <button
+              id="pause-resume"
+              class="clear-btn hidden"
+              title="Pause all downloads"
+            >
               Pause
             </button>
           </div>

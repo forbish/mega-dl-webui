@@ -1,22 +1,43 @@
-const themeStates = ["auto", "light", "dark"];
-let themeIndex = 0;
+const system = matchMedia("(prefers-color-scheme: dark)");
+let mode = "system";
+
+function nextMode() {
+  const preferred = system.matches ? "dark" : "light";
+  if (mode === "system") return system.matches ? "light" : "dark";
+  return mode === preferred ? "system" : preferred;
+}
+
+function renderTheme() {
+  const root = document.documentElement;
+  const button = document.querySelector("#theme-toggle");
+  if (mode === "system") delete root.dataset.theme;
+  else root.dataset.theme = mode;
+  button.dataset.mode = mode;
+  const current =
+    mode === "system" ? `System (${system.matches ? "dark" : "light"})` : mode;
+  const label = `Theme: ${current}. Switch to ${nextMode()}.`;
+  button.setAttribute("aria-label", label);
+  button.title = label;
+}
 
 export function initTheme() {
-  const saved = localStorage.getItem("theme");
-  if (saved === "light" || saved === "dark") {
-    themeIndex = themeStates.indexOf(saved);
-    document.documentElement.setAttribute("data-theme", saved);
+  try {
+    const saved = localStorage.getItem("theme");
+    if (saved === "light" || saved === "dark") mode = saved;
+  } catch {
+    // The current tab can still switch themes when browser storage is blocked.
   }
+  system.addEventListener("change", renderTheme);
+  renderTheme();
 }
 
 export function toggleTheme() {
-  themeIndex = (themeIndex + 1) % themeStates.length;
-  const next = themeStates[themeIndex];
-  if (next === "auto") {
-    document.documentElement.removeAttribute("data-theme");
-    localStorage.removeItem("theme");
-  } else {
-    document.documentElement.setAttribute("data-theme", next);
-    localStorage.setItem("theme", next);
+  mode = nextMode();
+  renderTheme();
+  try {
+    if (mode === "system") localStorage.removeItem("theme");
+    else localStorage.setItem("theme", mode);
+  } catch {
+    // The chosen mode still applies to the current tab.
   }
 }

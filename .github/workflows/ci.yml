@@ -127,6 +127,9 @@ jobs:
     uses: ./.github/workflows/release.yml
     with:
       tag: ${{ needs.test.outputs.release_tag }}
+    secrets:
+      RELEASE_TAG_APP_PRIVATE_KEY: ${{ secrets.RELEASE_TAG_APP_PRIVATE_KEY }}
+      DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
 
   prepare-release:
     if: needs.test.outputs.prepare_patch == 'true'

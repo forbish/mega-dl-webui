@@ -6,6 +6,13 @@ on:
       tag:
         required: true
         type: string
+    secrets:
+      RELEASE_TAG_APP_PRIVATE_KEY:
+        description: Provided by the release-tag environment on the version job.
+        required: true
+      DOCKERHUB_TOKEN:
+        description: Provided by the docker-hub environment on the mirror job.
+        required: true
   workflow_dispatch:
     inputs:
       tag:
@@ -239,3 +246,5 @@ jobs:
     uses: ./.github/workflows/docker-hub.yml
     with:
       tag: ${{ needs.version.outputs.tag }}
+    secrets:
+      DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}

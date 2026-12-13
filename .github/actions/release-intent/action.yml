@@ -1,0 +1,28 @@
+name: Check release intent
+description: Validate release metadata and report a new tag without publishing
+
+inputs:
+  base:
+    description: Full trusted base commit SHA
+    required: true
+  profile:
+    description: Release metadata profile
+    required: true
+
+outputs:
+  tag:
+    description: New release tag, empty for an ordinary change
+    value: ${{ steps.intent.outputs.tag }}
+
+runs:
+  using: composite
+  steps:
+    - name: Check the version and changelog relative to the base
+      id: intent
+      shell: bash
+      env:
+        RELEASE_BASE: ${{ inputs.base }}
+        RELEASE_PROFILE: ${{ inputs.profile }}
+      run: >-
+        python3 scripts/release-intent.py --base "$RELEASE_BASE"
+        --profile "$RELEASE_PROFILE" --github-output "$GITHUB_OUTPUT"

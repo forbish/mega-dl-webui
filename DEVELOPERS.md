@@ -18,15 +18,30 @@ To build and run with Docker Compose, use
 - [Renovate](.github/renovate.json5) can auto-merge eligible minor, patch, and
   digest updates after required checks. Major upgrades and publishing workflow
   updates require review.
-- On protected `main`, CI publishes the next patch after eligible Renovate
-  automerges that touch only `.node-version`, `Dockerfile`, `package.json`, or
-  `package-lock.json`. For other releases, run [CI](.github/workflows/ci.yml)
-  manually on `main`. For a minor or major release, update both npm version files
-  and add a matching [changelog](CHANGELOG.md) heading first.
-- The Forbish Release Publisher App creates the tag through `release-tag`.
+- Use SemVer and put the version bump and a numbered [changelog](CHANGELOG.md)
+  entry in the same PR. Run `npm version VERSION --no-git-tag-version --ignore-scripts`
+  to keep the npm metadata and lockfile in sync.
+- The required `test` job checks the proposed version and changelog on every
+  PR. A version bump and its new numbered changelog section must land together.
+- With `RELEASE_AUTOMATION_ENABLED` on, a release-ready merge to protected
+  `main` publishes automatically after `test`, `build` and `analyze` pass on
+  that commit. The release gate reuses those results.
+- Use [Release](.github/workflows/release.yml) with an explicit tag to recover
+  a release or publish a prepared commit after turning the switch on.
+- After installing the repository's Release PR Bot in the main-only
+  `release-pr` environment, set `RELEASE_PR_AUTOMATION_ENABLED` to `true`
+  to prepare and queue a version-and-changelog PR for eligible Renovate merges.
+  Its merge follows the same gate as a human release PR.
+- If publication fails after reserving the tag, rerun the original release
+  workflow. The existing tag must still match the original tested commit.
+- The dedicated Mega Publisher App creates the tag through `release-tag`.
   GitHub Actions publishes the release and signs the GHCR image index with
   Cosign. The amd64 and arm64 images each include provenance and an SPDX SBOM.
-- GitHub generates release notes from merged PRs, including dependency updates.
+- Releases record the signed GHCR digest. The workflows verify registry tags
+  against that digest before completing promotion.
+- Update the vendored release gate via a reviewed library pin. Renovate skips
+  the managed workflow so it remains an exact copy.
+- The numbered changelog entry precedes GitHub-generated PR notes, including dependency updates.
   Use `skip-changelog` to omit a PR.
 
 ### Docker Hub mirror

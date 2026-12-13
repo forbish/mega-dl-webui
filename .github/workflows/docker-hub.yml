@@ -6,9 +6,6 @@ on:
       tag:
         required: true
         type: string
-    secrets:
-      DOCKERHUB_TOKEN:
-        required: true
   workflow_dispatch:
     inputs:
       tag:
@@ -35,6 +32,10 @@ jobs:
       SOURCE: ghcr.io/${{ github.repository }}
       DESTINATION: docker.io/${{ vars.DOCKERHUB_NAMESPACE }}/mega-dl-webui
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
         with:
           version: v0.39.1
@@ -60,10 +61,8 @@ jobs:
           version="${tag#v}"
           digest=$(docker buildx imagetools inspect "$SOURCE:$version" --format '{{.Manifest.Digest}}')
           [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
-          cosign verify \
-            --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-            --certificate-identity-regexp "^https://github.com/$GITHUB_REPOSITORY/\\.github/workflows/(ci|release)\\.yml@refs/heads/main$" \
-            "$SOURCE@$digest" >/dev/null
+          bash scripts/verify-oci-image.sh signature "$SOURCE" "$digest" regex \
+            "^https://github.com/$GITHUB_REPOSITORY/\\.github/workflows/(ci|release)\\.yml@refs/heads/main$"
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "digest=$digest" >> "$GITHUB_OUTPUT"
 
@@ -119,12 +118,14 @@ jobs:
             echo "$existing" >&2
             exit 1
           fi
-          actual=$(docker buildx imagetools inspect "$DESTINATION:$VERSION" --format '{{.Manifest.Digest}}')
-          test "$actual" = "$DIGEST"
+          bash scripts/verify-oci-image.sh tags "$DESTINATION" "$DIGEST" "$VERSION"
           cosign sign --yes "$DESTINATION@$DIGEST"
+          bash scripts/verify-oci-image.sh signature "$DESTINATION" "$DIGEST" exact \
+            "https://github.com/$GITHUB_REPOSITORY/.github/workflows/docker-hub.yml@refs/heads/main"
           latest=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
           if [[ "$latest" == "v$VERSION" ]]; then
             docker buildx imagetools create \
               --tag "$DESTINATION:latest" --tag "$DESTINATION:${VERSION%.*}" --tag "$DESTINATION:${VERSION%%.*}" \
               "$DESTINATION@$DIGEST"
+            bash scripts/verify-oci-image.sh tags "$DESTINATION" "$DIGEST" latest "${VERSION%.*}" "${VERSION%%.*}"
           fi

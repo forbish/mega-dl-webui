@@ -51,6 +51,11 @@
   ],
   "packageRules": [
     {
+      "matchManagers": ["github-actions"],
+      "matchFileNames": [".github/workflows/release-gate.yml"],
+      "enabled": false
+    },
+    {
       "matchUpdateTypes": ["minor", "patch", "digest"],
       "automerge": true
     },

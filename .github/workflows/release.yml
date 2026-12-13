@@ -187,6 +187,9 @@ jobs:
             jq -e 'all(."linux/amd64", ."linux/arm64"; (.SPDX.packages | length) > 0)'
 
           cosign sign --yes "$ref"
+          bash scripts/verify-oci-image.sh signature "$IMAGE" "$DIGEST" exact \
+            "https://github.com/$GITHUB_REPOSITORY/.github/workflows/release.yml@refs/heads/main"
+
           version="${RELEASE_TAG#v}"
           if existing=$(docker buildx imagetools inspect "$IMAGE:$version" --format '{{.Manifest.Digest}}' 2>&1); then
             test "$existing" = "$DIGEST"
@@ -196,13 +199,16 @@ jobs:
             echo "$existing" >&2
             exit 1
           fi
+          bash scripts/verify-oci-image.sh tags "$IMAGE" "$DIGEST" "$version"
       - name: Publish the GitHub release
         if: needs.version.outputs.published != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
+          DIGEST: ${{ steps.existing.outputs.digest || steps.build-and-push.outputs.digest }}
         run: |
           python3 scripts/release-gate.py --tag "$RELEASE_TAG" --profile node \
             --notes-file "$RUNNER_TEMP/release-notes.md"
+          printf '\nContainer image: `%s@%s`\n' "$IMAGE" "$DIGEST" >> "$RUNNER_TEMP/release-notes.md"
           gh release create "$RELEASE_TAG" --verify-tag --generate-notes --notes-file "$RUNNER_TEMP/release-notes.md"
 
       - name: Promote the published digest to rolling GHCR tags
@@ -215,6 +221,7 @@ jobs:
           docker buildx imagetools create \
             --tag "${IMAGE}:latest" --tag "${IMAGE}:${version%.*}" --tag "${IMAGE}:${version%%.*}" \
             "$IMAGE@$DIGEST"
+          bash scripts/verify-oci-image.sh tags "$IMAGE" "$DIGEST" latest "${version%.*}" "${version%%.*}"
 
   mirror:
     needs: [version, publish]

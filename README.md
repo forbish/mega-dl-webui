@@ -23,6 +23,11 @@ A lightweight, self-hosted web UI for downloading shared files and folders from 
 
 ## Quick Start
 
+Save the following as `compose.yaml`. Create the download directory on the host
+and make it writable by the container's configured user (`1000:1000` by default).
+Set `DOWNLOAD_PATH`, `PUID`, and `PGID` in a Compose `.env` file to override the
+directory and user defaults.
+
 ```yaml
 services:
   mega-dl-webui:
@@ -50,6 +55,9 @@ docker compose up -d
 
 Open [http://localhost:8080](http://localhost:8080) and paste a MEGA link.
 
+To update, run `docker compose pull && docker compose up -d`. Pin a version tag
+or digest in Compose to stay on a specific release.
+
 ## Configuration
 
 | Variable           | Default | Description                                                     |
@@ -71,63 +79,13 @@ a conflict.
 
 Keep a partial download's `.part` and `.part.owner` files together. The downloader
 resumes a partial only when it can confirm it belongs to the selected MEGA file.
-If an older or unrelated partial causes a conflict, move the partial and any
-ownership marker aside before starting a fresh download.
+After recreating the container, reuse the same download mount, load the same
+MEGA link, and queue the file again. The queue is held in memory. If the partial
+has no matching marker or was copied to a different filesystem, move the partial
+and any marker aside before starting a fresh download.
 
 > **Note:** MEGA does not publicly document a concurrent download limit, but the upstream [megajs](https://github.com/qgustavor/mega) library defaults to 4 connections per file. Aggressive concurrency may trigger temporary rate limiting from MEGA's servers.
 
-## Building Locally
-
-```bash
-git clone https://github.com/forbish/mega-dl-webui.git
-cd mega-dl-webui
-docker compose -f compose.dev.yaml up -d --build
-```
-
-## Development
-
-```bash
-npm install
-npm run dev
-```
-
-The dev server starts with `--watch` for auto-restart on file changes.
-
-## Updates and releases
-
-Renovate can merge dependency minor, patch, and image digest updates after the
-required tests, container smoke test, and CodeQL checks pass. Major dependency
-upgrades require review.
-
-When Renovate auto-merges a dependency-only PR, CI publishes the tested commit
-on protected `main` as the next patch release, including earlier unreleased
-changes. The automatic path covers changes to the Node version, Dockerfile, and
-npm manifest or lockfile. An explicit version newer than the next patch waits
-for manual dispatch.
-
-Run the CI workflow manually on `main` to publish a GitHub release and signed
-container images for Linux amd64 and arm64 once the checks pass. The Forbish
-Release Publisher App creates the protected tag using the `release-tag`
-environment. GitHub Actions publishes the release and images. A release
-increments the patch version by default.
-For a minor or major release, bump the version in `package.json` and the lockfile
-and add the matching section to `CHANGELOG.md` in the same pull request.
-
-Run `docker compose pull && docker compose up -d` to deploy an updated image.
-Use a versioned tag or digest in Compose to keep a deployment on a specific release.
-
-Release images include signed SLSA provenance and an SPDX SBOM for each platform.
-The Docker Hub mirror copies the signed GHCR image by digest and locks full
-version tags. The `latest`, major, and minor tags track releases. Pin a digest
-to select an exact image on either registry.
-
-Configure `DOCKERHUB_NAMESPACE` and, if the login differs from the
-namespace, `DOCKERHUB_USERNAME` as repository variables. Store the write token
-as `DOCKERHUB_TOKEN` in the `docker-hub` deployment environment. The Docker Hub
-mirror workflow can also be run manually from `main`. Supply a published full
-version tag to backfill it, or leave the tag blank to mirror the latest release.
-Only mirroring the latest release advances the rolling tags.
-
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE) · [Developer guide](DEVELOPERS.md)

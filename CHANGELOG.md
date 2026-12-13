@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Resume partial downloads only when the ownership marker matches the MEGA source and the local file.
+- Publish a tested patch release after eligible Renovate automerges on protected `main`.
+- Move Renovate configuration to `.github/renovate.json5` and update the social preview.
+
+See [GitHub Releases](https://github.com/forbish/mega-dl-webui/releases) for published patch release notes.
+
 ## [1.1.0]
 
 - Add pause and resume, retry all failed downloads, and a development demo.
@@ -32,6 +38,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - CodeQL security analysis
 - Trunk linting with Prettier, hadolint, actionlint, markdownlint, yamllint, osv-scanner, trufflehog
 
-[unreleased]: https://github.com/forbish/mega-dl-webui/compare/v1.1.0...HEAD
+[unreleased]: https://github.com/forbish/mega-dl-webui/compare/v1.1.24...HEAD
 [1.1.0]: https://github.com/forbish/mega-dl-webui/releases/tag/v1.1.0
 [1.0.0]: https://github.com/forbish/mega-dl-webui/releases/tag/v1.0.0

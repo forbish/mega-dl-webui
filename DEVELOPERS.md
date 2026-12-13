@@ -18,15 +18,18 @@ To build and run with Docker Compose, use
 - [Renovate](.github/renovate.json5) can auto-merge eligible minor, patch, and
   digest updates after required checks. Major upgrades and publishing workflow
   updates require review.
-- On protected `main`, CI publishes the next patch after eligible Renovate
-  automerges that touch only `.node-version`, `Dockerfile`, `package.json`, or
-  `package-lock.json`. For other releases, run [CI](.github/workflows/ci.yml)
-  manually on `main`. For a minor or major release, update both npm version files
-  and add a matching [changelog](CHANGELOG.md) heading first.
-- The Forbish Release Publisher App creates the tag through `release-tag`.
+- Use SemVer and put the version bump and a numbered [changelog](CHANGELOG.md)
+  entry in the same PR. Run `npm version VERSION --no-git-tag-version --ignore-scripts`
+  to keep the npm metadata and lockfile in sync.
+- After the exact protected `main` commit passes `test`, `build` and `analyze`,
+  an owner can enable `RELEASE_AUTOMATION_ENABLED` and dispatch
+  [Release](.github/workflows/release.yml) with the approved tag. The release
+  gate reads those existing results. For the pilot, Renovate merges accumulate
+  for the next release until the release PR bot path is installed.
+- The dedicated Mega Publisher App creates the tag through `release-tag`.
   GitHub Actions publishes the release and signs the GHCR image index with
   Cosign. The amd64 and arm64 images each include provenance and an SPDX SBOM.
-- GitHub generates release notes from merged PRs, including dependency updates.
+- The numbered changelog entry precedes GitHub-generated PR notes, including dependency updates.
   Use `skip-changelog` to omit a PR.
 
 ### Docker Hub mirror

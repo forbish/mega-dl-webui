@@ -1,13 +1,12 @@
 name: Release
 
 on:
-  workflow_call:
-    secrets:
-      DOCKERHUB_TOKEN:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Reviewed release tag matching package.json and CHANGELOG.md
         required: true
-      RELEASE_TAG_APP_PRIVATE_KEY:
-        description: Provided by the release-tag environment on the version job.
-        required: true
+        type: string
 
 concurrency:
   group: publish-release
@@ -17,56 +16,61 @@ permissions:
   contents: read
 
 jobs:
+  gate:
+    if: vars.RELEASE_AUTOMATION_ENABLED == 'true' && github.ref == 'refs/heads/main' && github.ref_protected
+    permissions:
+      contents: read
+      checks: read
+    uses: ./.github/workflows/release-gate.yml
+    with:
+      tag: ${{ inputs.tag }}
+      profile: node
+      checks: '["test","build","analyze"]'
+
   version:
+    needs: gate
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: release-tag
     outputs:
       tag: ${{ steps.reserve.outputs.tag }}
+      published: ${{ steps.version.outputs.published }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Select a release tag for the tested commit
+      - name: Check the requested tag against the tested commit
         id: version
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.tag }}
         run: |
           main_head() {
             git ls-remote --exit-code origin refs/heads/main | cut -f 1
           }
 
-          previous=$(git tag --sort=-version:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sed -n '1p')
-          if [[ $(git rev-parse "$previous^{}") == "$GITHUB_SHA" ]]; then
-            if ! gh release view "$previous" >/dev/null 2>&1; then
-              echo "tag=$previous" >> "$GITHUB_OUTPUT"
+          [[ "$RELEASE_TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+          if [[ "$latest" == "$RELEASE_TAG" ]]; then
+            [[ $(git rev-parse --verify "refs/tags/$RELEASE_TAG^{commit}") == "$GITHUB_SHA" ]]
+            gh release verify "$RELEASE_TAG"
+            echo "published=true" >> "$GITHUB_OUTPUT"
+          else
+            [[ $(printf '%s\n' "$latest" "$RELEASE_TAG" | sort -V | tail -n 1) == "$RELEASE_TAG" ]]
+            if [[ $(main_head) != "$GITHUB_SHA" ]]; then
+              echo "::error::main advanced; review the new tip and dispatch again."
+              exit 1
             fi
-            exit 0
-          fi
-          current=$(main_head)
-          if [[ "$current" != "$GITHUB_SHA" ]]; then
-            echo "A newer commit on main will publish the next release."
-            exit 0
-          fi
-
-          IFS=. read -r major minor patch <<< "${previous#v}"
-          next="$major.$minor.$((patch + 1))"
-          requested=$(node -p "require('./package.json').version")
-          [[ "$requested" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
-          if [[ $(printf '%s\n' "$next" "$requested" | sort -V | tail -n 1) != "$next" ]]; then
-            if [[ "$GITHUB_EVENT_NAME" == push ]]; then
-              echo "The requested version needs a manual release."
-              exit 0
+            if git show-ref --verify --quiet "refs/tags/$RELEASE_TAG"; then
+              [[ $(git rev-parse --verify "refs/tags/$RELEASE_TAG^{commit}") == "$GITHUB_SHA" ]]
+            else
+              echo "create=true" >> "$GITHUB_OUTPUT"
             fi
-            grep -Fq "## [$requested]" CHANGELOG.md
-            next="$requested"
           fi
-          tag="v$next"
-          echo "tag=$tag" >> "$GITHUB_OUTPUT"
-          echo "create=true" >> "$GITHUB_OUTPUT"
+          echo "tag=$RELEASE_TAG" >> "$GITHUB_OUTPUT"
 
       - name: Authorize release tag creation
         if: steps.version.outputs.create == 'true'
@@ -89,18 +93,14 @@ jobs:
           if [[ "$CREATE_TAG" == true ]]; then
             main_head() { git ls-remote --exit-code origin refs/heads/main | cut -f 1; }
             if [[ "$(main_head)" != "$GITHUB_SHA" ]]; then
-              echo "A newer commit on main will publish the next release."
-              exit 0
-            fi
-            if ! gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" \
-              -f "ref=refs/tags/$RELEASE_TAG" -f "sha=$GITHUB_SHA" --silent; then
-              if [[ "$(main_head)" != "$GITHUB_SHA" ]]; then
-                echo "A newer commit on main will publish the next release."
-                exit 0
-              fi
+              echo "::error::main advanced; review the new tip and dispatch again."
               exit 1
             fi
+            gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" \
+              -f "ref=refs/tags/$RELEASE_TAG" -f "sha=$GITHUB_SHA" --silent
           fi
+          remote=$(git ls-remote --exit-code origin "refs/tags/$RELEASE_TAG" "refs/tags/$RELEASE_TAG^{}" | tail -n 1 | cut -f 1)
+          [[ "$remote" == "$GITHUB_SHA" ]]
           echo "tag=$RELEASE_TAG" >> "$GITHUB_OUTPUT"
 
   publish:
@@ -195,23 +195,33 @@ jobs:
             echo "$existing" >&2
             exit 1
           fi
-          docker buildx imagetools create \
-            --tag "${IMAGE}:latest" --tag "${IMAGE}:${version%.*}" --tag "${IMAGE}:${version%%.*}" \
-            "$ref"
-
       - name: Publish the GitHub release
+        if: needs.version.outputs.published != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$RELEASE_TAG" --verify-tag --generate-notes
+        run: |
+          python3 scripts/release-gate.py --tag "$RELEASE_TAG" --profile node \
+            --notes-file "$RUNNER_TEMP/release-notes.md"
+          gh release create "$RELEASE_TAG" --verify-tag --generate-notes --notes-file "$RUNNER_TEMP/release-notes.md"
+
+      - name: Promote the published digest to rolling GHCR tags
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DIGEST: ${{ steps.existing.outputs.digest || steps.build-and-push.outputs.digest }}
+        run: |
+          [[ $(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name) == "$RELEASE_TAG" ]]
+          version="${RELEASE_TAG#v}"
+          docker buildx imagetools create \
+            --tag "${IMAGE}:latest" --tag "${IMAGE}:${version%.*}" --tag "${IMAGE}:${version%%.*}" \
+            "$IMAGE@$DIGEST"
 
   mirror:
     needs: [version, publish]
-    if: vars.DOCKERHUB_NAMESPACE != ''
+    if: >-
+      vars.DOCKERHUB_NAMESPACE != '' && needs.publish.result == 'success'
     permissions:
       contents: read
       id-token: write
     uses: ./.github/workflows/docker-hub.yml
     with:
       tag: ${{ needs.version.outputs.tag }}
-    secrets:
-      DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}

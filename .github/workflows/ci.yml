@@ -16,8 +16,12 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
     outputs:
       release_tag: ${{ steps.release_intent.outputs.tag }}
+      prepare_patch: ${{ steps.renovate_release.outputs.eligible }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -39,6 +43,16 @@ jobs:
       - run: npm ci
 
       - run: npm test
+
+      - name: Identify an eligible Renovate merge for a patch proposal
+        if: >-
+          github.event_name == 'push' && github.ref_protected &&
+          vars.RELEASE_AUTOMATION_ENABLED == 'true' && vars.RELEASE_PR_AUTOMATION_ENABLED == 'true' &&
+          steps.release_intent.outputs.tag == ''
+        id: renovate_release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/renovate-release.mjs
 
   container:
     name: Container (${{ matrix.platform }})
@@ -113,3 +127,12 @@ jobs:
     uses: ./.github/workflows/release.yml
     with:
       tag: ${{ needs.test.outputs.release_tag }}
+
+  prepare-release:
+    if: needs.test.outputs.prepare_patch == 'true'
+    needs: [test, build]
+    permissions:
+      contents: read
+    uses: ./.github/workflows/prepare-node-release-pr.yml
+    with:
+      automerge: true

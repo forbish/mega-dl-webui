@@ -28,8 +28,10 @@ To build and run with Docker Compose, use
   that commit. The release gate reuses those results.
 - Use [Release](.github/workflows/release.yml) with an explicit tag to recover
   a release or publish a prepared commit after turning the switch on.
-  Renovate merges without release metadata accumulate for the next release
-  until the release PR bot path is installed.
+- After installing the repository's Release PR Bot in the main-only
+  `release-pr` environment, set `RELEASE_PR_AUTOMATION_ENABLED` to `true`
+  to prepare and queue a version-and-changelog PR for eligible Renovate merges.
+  Its merge follows the same gate as a human release PR.
 - If publication fails after reserving the tag, rerun the original release
   workflow. The existing tag must still match the original tested commit.
 - The dedicated Mega Publisher App creates the tag through `release-tag`.

@@ -16,10 +16,20 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
+    outputs:
+      release_tag: ${{ steps.release_intent.outputs.tag }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
+
+      - name: Validate the version and changelog in the required test job
+        id: release_intent
+        uses: ./.github/actions/release-intent
+        with:
+          profile: node
+          base: ${{ github.event.pull_request.base.sha || github.event.before }}
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -89,3 +99,17 @@ jobs:
         env:
           CONTAINER_RESULT: ${{ needs.container.result }}
         run: test "$CONTAINER_RESULT" = success
+
+  release:
+    if: >-
+      github.event_name == 'push' && github.ref == 'refs/heads/main' && github.ref_protected &&
+      vars.RELEASE_AUTOMATION_ENABLED == 'true' && needs.test.outputs.release_tag != ''
+    needs: [test, build]
+    permissions:
+      checks: read
+      contents: write
+      packages: write
+      id-token: write
+    uses: ./.github/workflows/release.yml
+    with:
+      tag: ${{ needs.test.outputs.release_tag }}

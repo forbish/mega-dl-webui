@@ -15,6 +15,9 @@ on:
       app-id:
         default: 15368
         type: number
+      wait-seconds:
+        default: 0
+        type: number
 
 permissions:
   contents: read
@@ -36,7 +39,8 @@ jobs:
           RELEASE_PROFILE: ${{ inputs.profile }}
           RELEASE_CHECKS: ${{ inputs.checks }}
           RELEASE_CHECK_APP: ${{ inputs.app-id }}
+          RELEASE_WAIT_SECONDS: ${{ inputs.wait-seconds }}
         run: >-
           python3 scripts/release-gate.py --tag "$RELEASE_TAG" --profile "$RELEASE_PROFILE"
           --repository "$GITHUB_REPOSITORY" --sha "$GITHUB_SHA"
-          --checks "$RELEASE_CHECKS" --app-id "$RELEASE_CHECK_APP"
+          --checks "$RELEASE_CHECKS" --app-id "$RELEASE_CHECK_APP" --wait-seconds "$RELEASE_WAIT_SECONDS"

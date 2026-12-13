@@ -1,6 +1,11 @@
 name: Release
 
 on:
+  workflow_call:
+    inputs:
+      tag:
+        required: true
+        type: string
   workflow_dispatch:
     inputs:
       tag:
@@ -26,6 +31,7 @@ jobs:
       tag: ${{ inputs.tag }}
       profile: node
       checks: '["test","build","analyze"]'
+      wait-seconds: 180
 
   version:
     needs: gate

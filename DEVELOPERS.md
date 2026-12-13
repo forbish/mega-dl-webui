@@ -21,11 +21,15 @@ To build and run with Docker Compose, use
 - Use SemVer and put the version bump and a numbered [changelog](CHANGELOG.md)
   entry in the same PR. Run `npm version VERSION --no-git-tag-version --ignore-scripts`
   to keep the npm metadata and lockfile in sync.
-- After the exact protected `main` commit passes `test`, `build` and `analyze`,
-  an owner can enable `RELEASE_AUTOMATION_ENABLED` and dispatch
-  [Release](.github/workflows/release.yml) with the approved tag. The release
-  gate reads those existing results. For the pilot, Renovate merges accumulate
-  for the next release until the release PR bot path is installed.
+- The required `test` job checks the proposed version and changelog on every
+  PR. A version bump and its new numbered changelog section must land together.
+- With `RELEASE_AUTOMATION_ENABLED` on, a release-ready merge to protected
+  `main` publishes automatically after `test`, `build` and `analyze` pass on
+  that commit. The release gate reuses those results.
+- Use [Release](.github/workflows/release.yml) with an explicit tag to recover
+  a release or publish a prepared commit after turning the switch on.
+  Renovate merges without release metadata accumulate for the next release
+  until the release PR bot path is installed.
 - If publication fails after reserving the tag, rerun the original release
   workflow. The existing tag must still match the original tested commit.
 - The dedicated Mega Publisher App creates the tag through `release-tag`.

@@ -5,6 +5,7 @@ import json
 import re
 import runpy
 import subprocess
+import time
 from pathlib import Path
 from urllib.parse import urlencode
 
@@ -26,18 +27,31 @@ def check_node_version(version):
         raise ValueError(f"expected version {version} in {', '.join(mismatches)}")
 
 
-def require_checks(repository, sha, names, app_id):
+def require_checks(repository, sha, names, app_id, wait_seconds=0):
     if not names or not all(isinstance(name, str) and name.strip() for name in names) or len(set(names)) != len(names):
         raise ValueError("expected a nonempty JSON array of distinct check names")
-    for name in names:
-        query = urlencode({"check_name": name, "app_id": app_id, "filter": "latest", "per_page": 100})
-        pages = gh_json("--paginate", "--slurp", f"repos/{repository}/commits/{sha}/check-runs?{query}")
-        found = [
-            check for page in pages for check in page["check_runs"]
-            if check["head_sha"] == sha and check["name"] == name and check["app"]["id"] == app_id
-        ]
-        if not found or any(check["status"] != "completed" or check["conclusion"] != "success" for check in found):
-            raise ValueError(f"{name!r} from App {app_id} must succeed on {sha}")
+    deadline = time.monotonic() + wait_seconds
+    pending = list(names)
+    while pending:
+        remaining = []
+        for name in pending:
+            query = urlencode({"check_name": name, "app_id": app_id, "filter": "latest", "per_page": 100})
+            pages = gh_json("--paginate", "--slurp", f"repos/{repository}/commits/{sha}/check-runs?{query}")
+            found = [
+                check for page in pages for check in page["check_runs"]
+                if check["head_sha"] == sha and check["name"] == name and check["app"]["id"] == app_id
+            ]
+            if any(check["status"] == "completed" and check["conclusion"] != "success" for check in found):
+                raise ValueError(f"{name!r} from App {app_id} must succeed on {sha}")
+            if not found or any(check["status"] != "completed" for check in found):
+                remaining.append(name)
+        if not remaining:
+            return
+        seconds_left = deadline - time.monotonic()
+        if seconds_left <= 0:
+            raise ValueError(f"{', '.join(remaining)!r} from App {app_id} must succeed on {sha}")
+        pending = remaining
+        time.sleep(min(10, seconds_left))
 
 
 def main():
@@ -48,6 +62,7 @@ def main():
     parser.add_argument("--sha")
     parser.add_argument("--checks", type=json.loads)
     parser.add_argument("--app-id", type=int, default=15368)
+    parser.add_argument("--wait-seconds", type=int, choices=range(0, 241), default=0, metavar="0..240")
     parser.add_argument("--notes-file", type=Path)
     args = parser.parse_args()
 
@@ -68,7 +83,7 @@ def main():
             checkout = subprocess.check_output(["git", "rev-parse", "HEAD"], encoding="utf-8").strip()
             if checkout != args.sha:
                 raise ValueError(f"checkout {checkout} differs from the tested SHA {args.sha}")
-            require_checks(args.repository, args.sha, args.checks, args.app_id)
+            require_checks(args.repository, args.sha, args.checks, args.app_id, args.wait_seconds)
         if args.notes_file:
             headings = contract["sections"](changelog)
             index = next(index for index, heading in enumerate(headings) if heading[1] == version)

@@ -4,7 +4,7 @@
 
 - **Backend**: Express 5 + WebSocket (ws) on Node.js, ESM throughout
 - **Frontend**: Vanilla HTML/CSS/JS ES modules — no framework, no build step, no bundler
-- **Container**: Multi-stage Dockerfile — Node build stage → `gcr.io/distroless/nodejs22-debian12` runtime (no shell)
+- **Container**: Multi-stage Dockerfile — Node 24 on Debian 13 in both stages, with a distroless runtime (no shell)
 - **Zero devDependencies**: Test runner is Node.js built-in (`node --test`), formatting/linting via Trunk (not in package.json)
 
 ## Critical: Duplicated Constants
@@ -26,7 +26,7 @@
 - **`clearFinished` clears completed, skipped, and cancelled** — failed tasks stay visible for retry
 - **Session cleanup**: A skip-only selection retains the share until Clear Finished. Automatic cleanup requires at least one completed transfer and no remaining pending, active, failed, or cancelled tasks
 - **Destination checks**: Tasks with the same destination or partial path wait for the active task. Same-size existing files must pass MAC verification before skipping when enabled. A conflict leaves the existing file in place
-- **Partial ownership**: A `.part.owner` marker binds a partial to its MEGA source and local file identity. Missing or mismatched markers leave the files in place and fail the task
+- **Partial ownership**: A `.part.owner` marker binds a partial to its MEGA source and local file identity. Requeueing the same file after container recreation can resume on the same mount. Missing or mismatched markers leave the files in place and fail the task
 - **`VERIFY_DOWNLOADS` env var**: `!== "false"` — any value other than the exact string `"false"` enables verification
 - **MAC verification**: Requires a 32-byte MEGA file key. The download worker checks the saved length before verifying the file on disk
 
@@ -35,6 +35,7 @@
 - `npm run dev` — Node `--watch` mode for local development
 - `npm test` — Node.js built-in test runner (`node --test test/*.test.js`)
 - `docker compose -f compose.dev.yaml up -d --build` — local containerized run
+- Renovate configuration lives in `.github/renovate.json5`
 - An eligible Renovate automerge can publish the next patch release after CI passes on protected `main`. Manually dispatch CI on `main` for other releases. The Forbish Release Publisher App creates the protected version tag.
 - Branch ruleset requires `test`, `build`, `analyze` status checks — all changes go through PRs
 - `POST /api/demo` — dev-only endpoint to populate fake tasks for screenshots (guarded by `NODE_ENV === "development"`). Demo tasks carry `_demo: true` — `retryTask` silently skips them to avoid hitting missing MEGA nodes

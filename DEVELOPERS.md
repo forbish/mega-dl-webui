@@ -26,6 +26,8 @@ To build and run with Docker Compose, use
   [Release](.github/workflows/release.yml) with the approved tag. The release
   gate reads those existing results. For the pilot, Renovate merges accumulate
   for the next release until the release PR bot path is installed.
+- If publication fails after reserving the tag, rerun the original release
+  workflow. The existing tag must still match the original tested commit.
 - The dedicated Mega Publisher App creates the tag through `release-tag`.
   GitHub Actions publishes the release and signs the GHCR image index with
   Cosign. The amd64 and arm64 images each include provenance and an SPDX SBOM.

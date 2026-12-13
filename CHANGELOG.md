@@ -16,12 +16,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [1.1.25] - 2026-12-13
 
 - Resume partial downloads only when the ownership marker matches the MEGA source and the local file.
+- Preserve downloads that complete while **Clear Finished** is running.
 - Update the WebSocket dependency, Node.js build version, and distroless runtime image.
 - Publish tested patches after eligible Renovate merges.
 
 ## [1.1.21] - 2026-12-08
 
-- Verify existing downloads and smoke-test both container architectures.
+- Verify existing files before skipping them, resume short transfers, and wait for a manual retry after an integrity failure.
+- Bind the quick-start Compose port to localhost and smoke-test both container architectures.
 
 See [GitHub Releases](https://github.com/forbish/mega-dl-webui/releases) for the remaining published patch releases.
 

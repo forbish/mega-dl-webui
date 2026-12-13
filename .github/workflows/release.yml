@@ -60,13 +60,14 @@ jobs:
             echo "published=true" >> "$GITHUB_OUTPUT"
           else
             [[ $(printf '%s\n' "$latest" "$RELEASE_TAG" | sort -V | tail -n 1) == "$RELEASE_TAG" ]]
-            if [[ $(main_head) != "$GITHUB_SHA" ]]; then
-              echo "::error::main advanced; review the new tip and dispatch again."
-              exit 1
-            fi
             if git show-ref --verify --quiet "refs/tags/$RELEASE_TAG"; then
+              # A rerun can finish an already reserved tag at its original verified commit.
               [[ $(git rev-parse --verify "refs/tags/$RELEASE_TAG^{commit}") == "$GITHUB_SHA" ]]
             else
+              if [[ $(main_head) != "$GITHUB_SHA" ]]; then
+                echo "::error::main advanced before tag creation; review the new tip and dispatch again."
+                exit 1
+              fi
               echo "create=true" >> "$GITHUB_OUTPUT"
             fi
           fi

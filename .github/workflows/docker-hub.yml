@@ -124,8 +124,22 @@ jobs:
           fi
           bash scripts/verify-oci-image.sh tags "$DESTINATION" "$DIGEST" "$VERSION"
           cosign sign --yes "$DESTINATION@$DIGEST"
-          bash scripts/verify-oci-image.sh signature "$DESTINATION" "$DIGEST" exact \
-            "https://github.com/$GITHUB_REPOSITORY/.github/workflows/docker-hub.yml@refs/heads/main"
+          # Docker Hub can take time to expose a newly pushed signature as a referrer.
+          identity="https://github.com/$GITHUB_REPOSITORY/.github/workflows/docker-hub.yml@refs/heads/main"
+          for delay in 0 2 4 8 16; do
+            sleep "$delay"
+            if result=$(bash scripts/verify-oci-image.sh signature "$DESTINATION" "$DIGEST" exact "$identity" 2>&1); then
+              printf '%s\n' "$result"
+              break
+            else
+              status=$?
+            fi
+            printf '%s\n' "$result" >&2
+            if [[ "$status" != 10 || "$result" != *"no signatures found"* || "$delay" == 16 ]]; then
+              exit "$status"
+            fi
+            echo "Waiting for the Docker Hub signature to become visible."
+          done
           latest=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
           if [[ "$latest" == "v$VERSION" ]]; then
             docker buildx imagetools create \

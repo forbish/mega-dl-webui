@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.1]
+
+- Include the reviewed dependency update at [0b1f666](https://github.com/forbish/mega-dl-webui/commit/0b1f666037bdba20ac24487042fa0564dd35fab6).
+
+
+
+
+### 📦 Dependencies
+* chore(deps): lock file maintenance by @renovate[bot] in https://github.com/forbish/mega-dl-webui/pull/151
+### Other Changes
+* fix: forward the release PR bot environment key by @forbish in https://github.com/forbish/mega-dl-webui/pull/150
+
 ## [1.2.0]
 
 - Add a glass interface with light and dark backgrounds that follow the system theme. Manual choices persist.
@@ -58,3 +70,6 @@ See [GitHub Releases](https://github.com/forbish/mega-dl-webui/releases) for the
 [1.1.21]: https://github.com/forbish/mega-dl-webui/compare/v1.1.20...v1.1.21
 [1.1.0]: https://github.com/forbish/mega-dl-webui/releases/tag/v1.1.0
 [1.0.0]: https://github.com/forbish/mega-dl-webui/releases/tag/v1.0.0
+
+[Unreleased]: https://github.com/forbish/mega-dl-webui/compare/v1.2.1...HEAD
+[1.2.1]: https://github.com/forbish/mega-dl-webui/compare/v1.2.0...v1.2.1

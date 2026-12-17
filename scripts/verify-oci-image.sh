@@ -2,7 +2,7 @@
 set -euo pipefail
 
 usage() {
-  echo 'Usage: verify-oci-image.sh signature IMAGE DIGEST (exact|regex) IDENTITY' >&2
+  echo 'Usage: verify-oci-image.sh (signature|signature-after-sign) IMAGE DIGEST (exact|regex) IDENTITY' >&2
   echo '       verify-oci-image.sh tags IMAGE DIGEST TAG [TAG ...]' >&2
   exit 2
 }
@@ -17,16 +17,36 @@ shift 3
 [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]] || usage
 
 case "$operation" in
-  signature)
+  signature|signature-after-sign)
     [[ $# -eq 2 && -n "$2" ]] || usage
     case "$1" in
       exact) identity_flag=--certificate-identity ;;
       regex) identity_flag=--certificate-identity-regexp ;;
       *) usage ;;
     esac
-    cosign verify --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-      "$identity_flag" "$2" "$image@$digest" > /dev/null
-    echo "Verified signature for $image@$digest"
+    diagnostic=$(mktemp)
+    trap 'rm -f -- "$diagnostic"' EXIT
+    max_attempts=1
+    if [[ "$operation" == signature-after-sign ]]; then
+      max_attempts=5
+    fi
+    for ((attempt = 1; attempt <= max_attempts; attempt++)); do
+      if cosign verify --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+        "$identity_flag" "$2" "$image@$digest" > /dev/null 2>"$diagnostic"; then
+        cat "$diagnostic" >&2
+        echo "Verified signature for $image@$digest"
+        exit 0
+      else
+        status=$?
+      fi
+      cat "$diagnostic" >&2
+      if (( status != 10 || attempt == max_attempts )) || ! grep -Fq 'no signatures found' "$diagnostic"; then
+        exit "$status"
+      fi
+      delay=$((1 << attempt))
+      printf 'Signature for %s is not visible yet; retrying in %ss.\n' "$image@$digest" "$delay" >&2
+      sleep "$delay"
+    done
     ;;
   tags)
     for tag in "$@"; do

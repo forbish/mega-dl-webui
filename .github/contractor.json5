@@ -69,7 +69,7 @@
       "versioning": "git",
       "depName": "forbish/repo-template-release-contract",
       "packageName": "https://github.com/forbish/repo-template",
-      "trackUpdates": true
+      "trackUpdates": false
     }
   ]
 }

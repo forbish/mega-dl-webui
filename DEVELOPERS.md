@@ -18,6 +18,9 @@ To build and run with Docker Compose, use
 - [Renovate](.github/renovate.json5) can auto-merge eligible minor, patch, and
   digest updates after required checks. Major upgrades and publishing workflow
   updates require review.
+- Trunk minor and patch updates for Hadolint and Prettier can auto-merge after CI.
+  Review other Trunk changes manually. For CLI upgrades, verify the Linux x86_64
+  archive checksum and add it to the version list in the CI test job.
 - Use SemVer and put the version bump and a numbered [changelog](CHANGELOG.md)
   entry in the same PR. Run `npm version VERSION --no-git-tag-version --ignore-scripts`
   to keep the npm metadata and lockfile in sync.

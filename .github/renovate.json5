@@ -75,6 +75,12 @@
       "automerge": false
     },
     {
+      "matchManagers": ["custom.regex"],
+      "matchFileNames": [".trunk/trunk.yaml"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "automerge": true
+    },
+    {
       "matchDepNames": ["node"],
       "groupName": "node",
       "allowedVersions": "24.x"

@@ -50,14 +50,22 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
-          if git diff --quiet "$BASE_SHA" HEAD -- .trunk/; then
+          changes=$(git diff --name-only "$BASE_SHA" HEAD -- .trunk/)
+          if [[ -z "$changes" ]]; then
             exit 0
           fi
           version=$(awk '/^  version: / {print $2}' .trunk/trunk.yaml)
           [[ "$version" =~ ^[0-9]+[.][0-9]+[.][0-9]+$ ]]
-          curl -fsSL --retry 3 "https://trunk.io/releases/$version/trunk-$version-linux-x86_64.tar.gz" |
-            tar -xz -C "$RUNNER_TEMP" ./trunk
-          "$RUNNER_TEMP/trunk" check --ci --show-existing .trunk/trunk.yaml Dockerfile package.json package-lock.json
+          archive="$RUNNER_TEMP/trunk.tar.gz"
+          curl -fsSL --retry 3 "https://trunk.io/releases/$version/trunk-$version-linux-x86_64.tar.gz" -o "$archive"
+          echo "905f0de67f5c16c6923e47ae4e5ecc5dc7e5bf0f966f3aa0d813e17eb7af68f5  $archive" | sha256sum --check
+          tar -xzf "$archive" -C "$RUNNER_TEMP" ./trunk
+          "$RUNNER_TEMP/trunk" --version
+          "$RUNNER_TEMP/trunk" check --help
+          for linter in hadolint prettier osv-scanner trufflehog; do
+            echo "Checking $linter"
+            "$RUNNER_TEMP/trunk" check --ci --show-existing --filter="$linter" .trunk/trunk.yaml Dockerfile package.json package-lock.json
+          done
 
       - name: Identify an eligible Renovate merge for a patch proposal
         if: >-

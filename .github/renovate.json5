@@ -66,6 +66,14 @@
       "automerge": false
     },
     {
+      "matchManagers": ["custom.regex"],
+      "matchFileNames": [".trunk/trunk.yaml"],
+      "matchDepNames": ["hadolint/hadolint", "prettier"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "Compatible Trunk linters",
+      "automerge": true
+    },
+    {
       "matchDepNames": ["node"],
       "groupName": "node",
       "allowedVersions": "24.x"

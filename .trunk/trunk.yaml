@@ -2,6 +2,7 @@
 # To learn more about the format of this file, see https://docs.trunk.io/reference/trunk-yaml
 version: 0.1
 cli:
+  # Update the Linux archive checksum in .github/workflows/ci.yml with the CLI version.
   version: 1.29.0 # renovate: datasource=custom.trunk-cli depName=trunk-cli
 # Trunk provides extensibility via plugins. (https://docs.trunk.io/plugins)
 plugins:

@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.3]
+
+- Include the reviewed dependency update at [455d166](https://github.com/forbish/mega-dl-webui/commit/455d16688005f80ec4605a9a188d639280d19323).
+
+
+
+
+### 📦 Dependencies
+* chore(deps): update node.js to fc3d17e by @renovate[bot] in https://github.com/forbish/mega-dl-webui/pull/172
+
 ## [1.2.2]
 
 - Include the reviewed dependency update at [57305c9](https://github.com/forbish/mega-dl-webui/commit/57305c960961f1d3696f266923528b26f57819b6).
@@ -96,6 +106,7 @@ See [GitHub Releases](https://github.com/forbish/mega-dl-webui/releases) for the
 [1.1.0]: https://github.com/forbish/mega-dl-webui/releases/tag/v1.1.0
 [1.0.0]: https://github.com/forbish/mega-dl-webui/releases/tag/v1.0.0
 
-[Unreleased]: https://github.com/forbish/mega-dl-webui/compare/v1.2.2...HEAD
+[Unreleased]: https://github.com/forbish/mega-dl-webui/compare/v1.2.3...HEAD
+[1.2.3]: https://github.com/forbish/mega-dl-webui/compare/v1.2.2...v1.2.3
 [1.2.2]: https://github.com/forbish/mega-dl-webui/compare/v1.2.1...v1.2.2
 [1.2.1]: https://github.com/forbish/mega-dl-webui/compare/v1.2.0...v1.2.1

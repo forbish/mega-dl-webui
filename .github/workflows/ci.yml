@@ -46,6 +46,7 @@ jobs:
 
       - name: Check Trunk tooling changes
         if: github.event_name == 'pull_request'
+        shell: bash
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
@@ -56,7 +57,7 @@ jobs:
           [[ "$version" =~ ^[0-9]+[.][0-9]+[.][0-9]+$ ]]
           curl -fsSL --retry 3 "https://trunk.io/releases/$version/trunk-$version-linux-x86_64.tar.gz" |
             tar -xz -C "$RUNNER_TEMP" ./trunk
-          "$RUNNER_TEMP/trunk" check --ci .trunk/trunk.yaml Dockerfile package-lock.json
+          "$RUNNER_TEMP/trunk" check --ci --show-existing .trunk/trunk.yaml Dockerfile package.json package-lock.json
 
       - name: Identify an eligible Renovate merge for a patch proposal
         if: >-

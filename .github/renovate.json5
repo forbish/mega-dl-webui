@@ -52,15 +52,6 @@
   ],
   "packageRules": [
     {
-      "matchManagers": ["github-actions"],
-      "matchFileNames": [
-        ".github/workflows/release-gate.yml",
-        ".github/workflows/prepare-node-release-pr.yml",
-        ".github/actions/release-intent/action.yml"
-      ],
-      "enabled": false
-    },
-    {
       "matchUpdateTypes": ["minor", "patch", "digest"],
       "automerge": true
     },
@@ -99,6 +90,15 @@
       "matchDepNames": ["forbish/repo-template-release-contract"],
       "automerge": false,
       "platformAutomerge": false
+    },
+    {
+      "matchManagers": ["github-actions"],
+      "matchFileNames": [
+        ".github/actions/release-intent/action.yml",
+        ".github/workflows/prepare-node-release-pr.yml",
+        ".github/workflows/release-gate.yml"
+      ],
+      "enabled": false
     }
   ]
 }

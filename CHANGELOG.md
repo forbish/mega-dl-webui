@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.4]
+
+- Include the reviewed dependency update at [4e09fef](https://github.com/forbish/mega-dl-webui/commit/4e09feff1d48c1b0e03bd55d19d318b7e2e80696).
+
+
+
+
+### 📦 Dependencies
+* chore(deps): update dependency forbish/contractor to v1.0.8 by @renovate[bot] in https://github.com/forbish/mega-dl-webui/pull/173
+* fix(deps): update dependency ws to v8.23.3 by @renovate[bot] in https://github.com/forbish/mega-dl-webui/pull/175
+
 ## [1.2.3]
 
 - Include the reviewed dependency update at [455d166](https://github.com/forbish/mega-dl-webui/commit/455d16688005f80ec4605a9a188d639280d19323).
@@ -106,7 +117,8 @@ See [GitHub Releases](https://github.com/forbish/mega-dl-webui/releases) for the
 [1.1.0]: https://github.com/forbish/mega-dl-webui/releases/tag/v1.1.0
 [1.0.0]: https://github.com/forbish/mega-dl-webui/releases/tag/v1.0.0
 
-[Unreleased]: https://github.com/forbish/mega-dl-webui/compare/v1.2.3...HEAD
+[Unreleased]: https://github.com/forbish/mega-dl-webui/compare/v1.2.4...HEAD
+[1.2.4]: https://github.com/forbish/mega-dl-webui/compare/v1.2.3...v1.2.4
 [1.2.3]: https://github.com/forbish/mega-dl-webui/compare/v1.2.2...v1.2.3
 [1.2.2]: https://github.com/forbish/mega-dl-webui/compare/v1.2.1...v1.2.2
 [1.2.1]: https://github.com/forbish/mega-dl-webui/compare/v1.2.0...v1.2.1

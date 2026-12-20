@@ -17,7 +17,9 @@ To build and run with Docker Compose, use
 
 - [Renovate](.github/renovate.json5) can auto-merge eligible minor, patch, and
   digest updates after required checks. Major upgrades and publishing workflow
-  updates require review.
+  updates require review. Renovate rebases manual PRs on conflicts. When ready
+  for review, tick the PR's rebase checkbox once or apply `keep-updated` to
+  follow `main` until merge. Required checks must pass on the refreshed branch.
 - Trunk minor and patch updates for Hadolint and Prettier can auto-merge after CI.
   Review other Trunk changes manually. For CLI upgrades, verify the Linux x86_64
   archive checksum and add it to the version list in the CI test job.

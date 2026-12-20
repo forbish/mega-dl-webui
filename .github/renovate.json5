@@ -4,7 +4,7 @@
     "config:best-practices",
     "docker:enableMajor",
     ":semanticCommits",
-    "github>forbish/contractor#v1.0.11"
+    "github>forbish/contractor#v1.0.12"
   ],
   "platformAutomerge": true,
   "rebaseWhen": "conflicted",

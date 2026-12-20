@@ -2,6 +2,7 @@
 # To learn more about the format of this file, see https://docs.trunk.io/reference/trunk-yaml
 version: 0.1
 cli:
+  # Update the Linux archive checksum in .github/workflows/ci.yml with the CLI version.
   version: 1.29.0 # renovate: datasource=custom.trunk-cli depName=trunk-cli
 # Trunk provides extensibility via plugins. (https://docs.trunk.io/plugins)
 plugins:
@@ -18,9 +19,9 @@ lint:
   enabled:
     - actionlint@1.7.12 # renovate: datasource=github-releases depName=rhysd/actionlint
     - git-diff-check
-    - hadolint@2.16.1 # renovate: datasource=github-releases depName=hadolint/hadolint
+    - hadolint@2.17.0 # renovate: datasource=github-releases depName=hadolint/hadolint
     - markdownlint@0.50.1 # renovate: datasource=npm depName=markdownlint-cli
     - osv-scanner@2.7.1 # renovate: datasource=github-releases depName=google/osv-scanner
-    - prettier@3.10.2 # renovate: datasource=npm depName=prettier
+    - prettier@3.10.3 # renovate: datasource=npm depName=prettier
     - trufflehog@3.100.1 # renovate: datasource=github-releases depName=trufflesecurity/trufflehog
     - yamllint@1.38.0 # renovate: datasource=pypi depName=yamllint

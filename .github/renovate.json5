@@ -4,7 +4,7 @@
     "config:best-practices",
     "docker:enableMajor",
     ":semanticCommits",
-    "github>forbish/contractor#v1.0.7"
+    "github>forbish/contractor#v1.0.9"
   ],
   "platformAutomerge": true,
   "addLabels": ["dependencies"],
@@ -52,15 +52,6 @@
   ],
   "packageRules": [
     {
-      "matchManagers": ["github-actions"],
-      "matchFileNames": [
-        ".github/workflows/release-gate.yml",
-        ".github/workflows/prepare-node-release-pr.yml",
-        ".github/actions/release-intent/action.yml"
-      ],
-      "enabled": false
-    },
-    {
       "matchUpdateTypes": ["minor", "patch", "digest"],
       "automerge": true
     },
@@ -73,6 +64,14 @@
       "matchFileNames": [".trunk/trunk.yaml"],
       "groupName": "Trunk tooling",
       "automerge": false
+    },
+    {
+      "matchManagers": ["custom.regex"],
+      "matchFileNames": [".trunk/trunk.yaml"],
+      "matchDepNames": ["hadolint/hadolint", "prettier"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "Compatible Trunk linters",
+      "automerge": true
     },
     {
       "matchDepNames": ["node"],
@@ -99,6 +98,15 @@
       "matchDepNames": ["forbish/repo-template-release-contract"],
       "automerge": false,
       "platformAutomerge": false
+    },
+    {
+      "matchManagers": ["github-actions"],
+      "matchFileNames": [
+        ".github/actions/release-intent/action.yml",
+        ".github/workflows/prepare-node-release-pr.yml",
+        ".github/workflows/release-gate.yml"
+      ],
+      "enabled": false
     }
   ]
 }

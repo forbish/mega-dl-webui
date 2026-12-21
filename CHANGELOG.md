@@ -7,6 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.5]
+
+- Include the reviewed dependency update at [88f6f11](https://github.com/forbish/mega-dl-webui/commit/88f6f116fddee63675581bfc99efac5a5209743e).
+
+
+
+
+### 📦 Dependencies
+* chore(deps): update compatible trunk linters by @renovate[bot] in https://github.com/forbish/mega-dl-webui/pull/179
+* chore(deps): update actions/create-github-app-token action to v3.5.0 by @renovate[bot] in https://github.com/forbish/mega-dl-webui/pull/169
+* chore(deps): update dependency forbish/contractor to v1.0.9 by @renovate[bot] in https://github.com/forbish/mega-dl-webui/pull/180
+* chore(deps): update dependency forbish/contractor to v1.0.10 by @renovate[bot] in https://github.com/forbish/mega-dl-webui/pull/181
+* chore(deps): update dependency forbish/contractor to v1.0.11 by @renovate[bot] in https://github.com/forbish/mega-dl-webui/pull/184
+* chore(deps): update trunk tooling by @renovate[bot] in https://github.com/forbish/mega-dl-webui/pull/159
+* chore(deps): update dependency forbish/contractor to v1.0.12 by @renovate[bot] in https://github.com/forbish/mega-dl-webui/pull/185
+* fix(deps): update dependency ws to v8.23.4 by @renovate[bot] in https://github.com/forbish/mega-dl-webui/pull/186
+### Other Changes
+* Keep the Contractor workflow exclusion last and sorted by @forbish in https://github.com/forbish/mega-dl-webui/pull/177
+* Exercise Trunk updates in required CI before compatible automerge by @forbish in https://github.com/forbish/mega-dl-webui/pull/178
+* Skip Docker build record uploads for CI smoke images by @forbish in https://github.com/forbish/mega-dl-webui/pull/182
+* Defer routine Renovate rebases until manual review by @forbish in https://github.com/forbish/mega-dl-webui/pull/183
+* Refresh release checks and changelog validation from library 44c125812923 by @forbish-contractor-sync[bot] in https://github.com/forbish/mega-dl-webui/pull/168
+
 ## [1.2.4]
 
 - Include the reviewed dependency update at [4e09fef](https://github.com/forbish/mega-dl-webui/commit/4e09feff1d48c1b0e03bd55d19d318b7e2e80696).
@@ -117,7 +140,8 @@ See [GitHub Releases](https://github.com/forbish/mega-dl-webui/releases) for the
 [1.1.0]: https://github.com/forbish/mega-dl-webui/releases/tag/v1.1.0
 [1.0.0]: https://github.com/forbish/mega-dl-webui/releases/tag/v1.0.0
 
-[Unreleased]: https://github.com/forbish/mega-dl-webui/compare/v1.2.4...HEAD
+[Unreleased]: https://github.com/forbish/mega-dl-webui/compare/v1.2.5...HEAD
+[1.2.5]: https://github.com/forbish/mega-dl-webui/compare/v1.2.4...v1.2.5
 [1.2.4]: https://github.com/forbish/mega-dl-webui/compare/v1.2.3...v1.2.4
 [1.2.3]: https://github.com/forbish/mega-dl-webui/compare/v1.2.2...v1.2.3
 [1.2.2]: https://github.com/forbish/mega-dl-webui/compare/v1.2.1...v1.2.2

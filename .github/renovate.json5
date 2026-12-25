@@ -108,6 +108,20 @@
       "platformAutomerge": false
     },
     {
+      "matchManagers": [
+        "github-actions"
+      ],
+      "matchDepTypes": [
+        "github-runner"
+      ],
+      "groupName": "GitHub runner images",
+      "groupSlug": "github-runner-images",
+      "commitMessageTopic": "GitHub runner images",
+      "automerge": false,
+      "platformAutomerge": false,
+      "rebaseWhen": "conflicted"
+    },
+    {
       "matchManagers": ["github-actions"],
       "matchFileNames": [
         ".github/actions/release-intent/action.yml",

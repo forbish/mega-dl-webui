@@ -24,5 +24,5 @@ runs:
         RELEASE_BASE: ${{ inputs.base }}
         RELEASE_PROFILE: ${{ inputs.profile }}
       run: >-
-        python3 scripts/release-intent.py --base "$RELEASE_BASE"
+        python3 .github/scripts/release-intent.py --base "$RELEASE_BASE"
         --profile "$RELEASE_PROFILE" --github-output "$GITHUB_OUTPUT"

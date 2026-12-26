@@ -20,7 +20,9 @@ def previous_changelog(base):
 
 def release_tag(previous, current, old_changelog, changelog, tags, contract):
     parse = contract["version_from_tag"]
-    stable = lambda value: tuple(map(int, parse(f"v{value}").split(".")))
+
+    def stable(value):
+        return tuple(map(int, parse(f"v{value}").split(".")))
 
     def latest_entry(text):
         return next((heading[1] for heading in contract["sections"](text) if heading[1] != "Unreleased"), None)

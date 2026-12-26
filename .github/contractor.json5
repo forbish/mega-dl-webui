@@ -12,59 +12,59 @@
           "source": "release/verify.yml",
           "target": ".github/workflows/release-gate.yml",
           "digest": "sha256:e1b4b30b7d740d78e08af3da3a074bc048e5655ed23f2e173218c943ea315d2c",
-          "digestSource": "https://raw.githubusercontent.com/forbish/repo-template/472c551610da7f77ebe0c2c02e0589aea12648bd/release/verify.yml"
+          "digestSource": "https://raw.githubusercontent.com/forbish/repo-template/331bbd08b8c2e92d761560db16ee841f88cd3653/release/verify.yml"
         },
         {
           "source": "release/release-gate.py",
           "target": ".github/scripts/release-gate.py",
           "digest": "sha256:8ebb855aaeacc8ad19d49d53a2ada42ac79b4541ba0ac28539ea7a35a793f0ca",
-          "digestSource": "https://raw.githubusercontent.com/forbish/repo-template/472c551610da7f77ebe0c2c02e0589aea12648bd/release/release-gate.py"
+          "digestSource": "https://raw.githubusercontent.com/forbish/repo-template/331bbd08b8c2e92d761560db16ee841f88cd3653/release/release-gate.py"
         },
         {
           "source": "tools/release-changelog.py",
           "target": ".github/scripts/release-changelog.py",
           "digest": "sha256:bf2977846931728f54de8f8effc0bd9dbcf8034553bb5a57b19302a84cbd7cb1",
-          "digestSource": "https://raw.githubusercontent.com/forbish/repo-template/472c551610da7f77ebe0c2c02e0589aea12648bd/tools/release-changelog.py"
+          "digestSource": "https://raw.githubusercontent.com/forbish/repo-template/331bbd08b8c2e92d761560db16ee841f88cd3653/tools/release-changelog.py"
         },
         {
           "source": "release/verify-oci-image.sh",
           "target": ".github/scripts/verify-oci-image.sh",
           "digest": "sha256:d8666d19d18bd8198add8ec5dd7f71369d8c055fefb2733f523770e2cb9b7bb6",
-          "digestSource": "https://raw.githubusercontent.com/forbish/repo-template/472c551610da7f77ebe0c2c02e0589aea12648bd/release/verify-oci-image.sh"
+          "digestSource": "https://raw.githubusercontent.com/forbish/repo-template/331bbd08b8c2e92d761560db16ee841f88cd3653/release/verify-oci-image.sh"
         },
         {
           "source": "release/release-intent.py",
           "target": ".github/scripts/release-intent.py",
-          "digest": "sha256:e6c87ad656b709b3f6eb2c2a38173bca811046af874424ddb02a240dd7a0e761",
-          "digestSource": "https://raw.githubusercontent.com/forbish/repo-template/472c551610da7f77ebe0c2c02e0589aea12648bd/release/release-intent.py"
+          "digest": "sha256:ac524b33e62c5b49c749d96e75afb8c9be9bd7edb32b95e1bdd44a9516b3ebc4",
+          "digestSource": "https://raw.githubusercontent.com/forbish/repo-template/331bbd08b8c2e92d761560db16ee841f88cd3653/release/release-intent.py"
         },
         {
           "source": "release/check-intent/action.yml",
           "target": ".github/actions/release-intent/action.yml",
           "digest": "sha256:2c680d85d608d434eff98a14523a2e63449ca029ad20051243fdea8df920de1a",
-          "digestSource": "https://raw.githubusercontent.com/forbish/repo-template/472c551610da7f77ebe0c2c02e0589aea12648bd/release/check-intent/action.yml"
+          "digestSource": "https://raw.githubusercontent.com/forbish/repo-template/331bbd08b8c2e92d761560db16ee841f88cd3653/release/check-intent/action.yml"
         },
         {
           "source": "release/prepare-node-pr.yml",
           "target": ".github/workflows/prepare-node-release-pr.yml",
           "digest": "sha256:f53ea457235bf5d4e079f9df426b7b2404b469e5181fdd40093eee9d58534497",
-          "digestSource": "https://raw.githubusercontent.com/forbish/repo-template/472c551610da7f77ebe0c2c02e0589aea12648bd/release/prepare-node-pr.yml"
+          "digestSource": "https://raw.githubusercontent.com/forbish/repo-template/331bbd08b8c2e92d761560db16ee841f88cd3653/release/prepare-node-pr.yml"
         },
         {
           "source": "release/prepare-node-release-pr.py",
           "target": ".github/scripts/prepare-node-release-pr.py",
           "digest": "sha256:5181a2d15a2797ba1736148d75750e60074dc4500df0e642d58515fc42922223",
-          "digestSource": "https://raw.githubusercontent.com/forbish/repo-template/472c551610da7f77ebe0c2c02e0589aea12648bd/release/prepare-node-release-pr.py"
+          "digestSource": "https://raw.githubusercontent.com/forbish/repo-template/331bbd08b8c2e92d761560db16ee841f88cd3653/release/prepare-node-release-pr.py"
         },
         {
           "source": "release/open-pages-pin-pr.py",
           "target": ".github/scripts/open-pages-pin-pr.py",
           "digest": "sha256:ab422bac69c78f61fc0101e0cf05232dfad9cde36219a413971f801b0363e9ae",
-          "digestSource": "https://raw.githubusercontent.com/forbish/repo-template/472c551610da7f77ebe0c2c02e0589aea12648bd/release/open-pages-pin-pr.py"
+          "digestSource": "https://raw.githubusercontent.com/forbish/repo-template/331bbd08b8c2e92d761560db16ee841f88cd3653/release/open-pages-pin-pr.py"
         }
       ],
       "currentValue": "library",
-      "currentDigest": "472c551610da7f77ebe0c2c02e0589aea12648bd",
+      "currentDigest": "331bbd08b8c2e92d761560db16ee841f88cd3653",
       "datasource": "git-refs",
       "versioning": "git",
       "depName": "forbish/repo-template-release-contract",

@@ -65,7 +65,7 @@ jobs:
           version="${tag#v}"
           digest=$(docker buildx imagetools inspect "$SOURCE:$version" --format '{{.Manifest.Digest}}')
           [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
-          bash scripts/verify-oci-image.sh signature "$SOURCE" "$digest" regex \
+          bash .github/scripts/verify-oci-image.sh signature "$SOURCE" "$digest" regex \
             "^https://github.com/$GITHUB_REPOSITORY/\\.github/workflows/(ci|release)\\.yml@refs/heads/main$"
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "digest=$digest" >> "$GITHUB_OUTPUT"
@@ -122,14 +122,14 @@ jobs:
             echo "$existing" >&2
             exit 1
           fi
-          bash scripts/verify-oci-image.sh tags "$DESTINATION" "$DIGEST" "$VERSION"
+          bash .github/scripts/verify-oci-image.sh tags "$DESTINATION" "$DIGEST" "$VERSION"
           cosign sign --yes "$DESTINATION@$DIGEST"
-          bash scripts/verify-oci-image.sh signature-after-sign "$DESTINATION" "$DIGEST" exact \
+          bash .github/scripts/verify-oci-image.sh signature-after-sign "$DESTINATION" "$DIGEST" exact \
             "https://github.com/$GITHUB_REPOSITORY/.github/workflows/docker-hub.yml@refs/heads/main"
           latest=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
           if [[ "$latest" == "v$VERSION" ]]; then
             docker buildx imagetools create \
               --tag "$DESTINATION:latest" --tag "$DESTINATION:${VERSION%.*}" --tag "$DESTINATION:${VERSION%%.*}" \
               "$DESTINATION@$DIGEST"
-            bash scripts/verify-oci-image.sh tags "$DESTINATION" "$DIGEST" latest "${VERSION%.*}" "${VERSION%%.*}"
+            bash .github/scripts/verify-oci-image.sh tags "$DESTINATION" "$DIGEST" latest "${VERSION%.*}" "${VERSION%%.*}"
           fi

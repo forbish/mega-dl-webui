@@ -109,11 +109,6 @@ body::before {
   flex-shrink: 0;
 }
 
-.icon-lg {
-  width: 24px;
-  height: 24px;
-}
-
 .icon-xl {
   width: 48px;
   height: 48px;
@@ -146,16 +141,6 @@ header {
   align-items: center;
   gap: 12px;
   text-shadow: 0 1px 9px light-dark(#ffffffcf, #040615d9);
-}
-
-.brand-icon {
-  display: grid;
-  place-items: center;
-  width: 39px;
-  height: 39px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--bg-secondary);
 }
 
 #theme-toggle {

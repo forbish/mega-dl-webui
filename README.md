@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/social-preview.jpg" width="640" alt="">
+</p>
+
 # mega-dl-webui
 
 [![CI](https://github.com/forbish/mega-dl-webui/actions/workflows/ci.yml/badge.svg)](https://github.com/forbish/mega-dl-webui/actions/workflows/ci.yml)

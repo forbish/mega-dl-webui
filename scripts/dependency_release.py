@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import re
 import runpy
+from time import sleep
 
 from scripts.dependency_delta import dependency_delta, git, require
 
@@ -58,11 +59,20 @@ def metadata(source, head, tag, latest):
 
 
 def decision(head, tag, repo_id, authors):
-    prs = api(f"commits/{head}/pulls?per_page=100")
-    matches = [p for p in prs if p["merged_at"] and p["merge_commit_sha"] == head]
-    if not matches and not tag:
-        return "ordinary", "No merged PR associated with this push"
-    require(len(prs) < 100 and len(matches) == 1)
+    # The push event can precede GitHub's merge association.
+    for delay in (0, 2, 4, 8):
+        if delay:
+            sleep(delay)
+        prs = api(f"commits/{head}/pulls?per_page=100")
+        matches = [p for p in prs if p["merged_at"] and p["merge_commit_sha"] == head]
+        require(len(prs) < 100 and len(matches) <= 1)
+        if matches:
+            break
+    else:
+        reason = f"Missing merged PR association for {head}. Reconcile the merge and rerun CI."
+        if tag:
+            raise ValueError(reason)
+        return "blocked", reason
     pr, = matches
     bot = pr["user"]["id"] == RELEASE_BOT
     if tag and not bot:

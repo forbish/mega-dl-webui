@@ -93,7 +93,16 @@ jobs:
           build_version=$(cat .node-version)
           test "$runtime_major" = "${build_version%%.*}"
           if [[ -n "${CONFIG:-}" ]]; then
-            test "$(docker inspect mega-dl-smoke --format '{{.Image}}')" = "$CONFIG"
+            loaded=$(docker inspect mega-dl-smoke --format '{{.Image}}')
+            echo "Container image ID $loaded, exported config $CONFIG"
+            if [[ "$loaded" != "$CONFIG" ]]; then
+              # With containerd the image ID may identify the manifest, not its config.
+              docker image save "$loaded" -o "$RUNNER_TEMP/loaded.tar"
+              config=$(tar -xOf "$RUNNER_TEMP/loaded.tar" manifest.json | jq -er 'select(length == 1) | .[0].Config')
+              actual=$(tar -xOf "$RUNNER_TEMP/loaded.tar" -- "$config" | sha256sum | cut -d' ' -f1)
+              echo "Loaded config sha256:$actual"
+              test "sha256:$actual" = "$CONFIG"
+            fi
           fi
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

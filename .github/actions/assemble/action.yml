@@ -28,4 +28,8 @@ runs:
         digest=$(python3 scripts/native_images.py assemble "$RUNNER_TEMP/exports")
         echo "digest=$digest" >> "$GITHUB_OUTPUT"
         command -v skopeo || sudo apt-get install -y skopeo
+        if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+          skopeo copy --all --preserve-digests "oci:$RUNNER_TEMP/native" "oci:$RUNNER_TEMP/copy"
+          skopeo inspect --raw "oci:$RUNNER_TEMP/copy" | sha256sum | grep -F "${digest#sha256:}"
+        fi
         skopeo inspect --raw "oci:$RUNNER_TEMP/native" | sha256sum | grep -F "${digest#sha256:}"

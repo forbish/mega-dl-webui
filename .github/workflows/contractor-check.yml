@@ -11,9 +11,10 @@ permissions:
 jobs:
   contractor:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Verify the pinned files
-        uses: forbish/contractor@46c469bbec94a4d10670bb24525f0541c6dda51b # v1.0.12
+        uses: forbish/contractor@af349d3dbc0e92290694ea49c7cd6ed54f10821c # v1.0.27

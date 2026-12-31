@@ -16,6 +16,7 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: read
       pull-requests: read
@@ -95,6 +96,7 @@ jobs:
             runner: ubuntu-24.04-arm
             node-arch: arm64
     runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
     env:
       BUILDKIT_IMAGE: moby/buildkit:v0.35.2@sha256:806a47f64ca083ba5729962932a9a5221cce2caf09948e20e671161835091f0c
     steps:
@@ -138,6 +140,7 @@ jobs:
     if: always()
     needs: container
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: Require both container smoke tests
         env:

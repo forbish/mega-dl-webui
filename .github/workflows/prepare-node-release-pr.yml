@@ -52,5 +52,5 @@ jobs:
         run: |
           args=()
           if [[ "$AUTO_MERGE" == true ]]; then args+=(--automerge); fi
-          python3 scripts/prepare-node-release-pr.py --repo "$GITHUB_REPOSITORY" --branch "$DEFAULT_BRANCH" \
+          python3 .github/scripts/prepare-node-release-pr.py --repo "$GITHUB_REPOSITORY" --branch "$DEFAULT_BRANCH" \
             --base "$GITHUB_SHA" --app-slug "$RELEASE_PR_APP_SLUG" "${args[@]}"

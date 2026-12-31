@@ -84,10 +84,11 @@ body::before {
     inset 0 1px 0 var(--reflection);
 }
 
-@supports (backdrop-filter: blur(20px)) {
+@supports (-webkit-backdrop-filter: blur(20px)) or (backdrop-filter: blur(20px)) {
   .glass {
     background:
       linear-gradient(150deg, var(--reflection), transparent 57%), var(--glass);
+    -webkit-backdrop-filter: blur(20px) saturate(136%);
     backdrop-filter: blur(20px) saturate(136%);
   }
 }
@@ -95,6 +96,7 @@ body::before {
 @media (prefers-reduced-transparency: reduce) {
   .glass {
     background: var(--bg-secondary);
+    -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
 }
@@ -105,11 +107,6 @@ body::before {
   display: inline-block;
   vertical-align: middle;
   flex-shrink: 0;
-}
-
-.icon-lg {
-  width: 24px;
-  height: 24px;
 }
 
 .icon-xl {
@@ -144,16 +141,6 @@ header {
   align-items: center;
   gap: 12px;
   text-shadow: 0 1px 9px light-dark(#ffffffcf, #040615d9);
-}
-
-.brand-icon {
-  display: grid;
-  place-items: center;
-  width: 39px;
-  height: 39px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--bg-secondary);
 }
 
 #theme-toggle {

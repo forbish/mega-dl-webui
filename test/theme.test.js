@@ -13,7 +13,7 @@ test("the UI loads the pinned GlassKitPreset bundle once before local styles", (
   const css = readFileSync(new URL("../public/vendor/glasskit-preset.css", import.meta.url));
   assert.equal(
     createHash("sha256").update(css).digest("hex"),
-    "290dc4169f4e61f8144eca8496c5e3ebadce45aec16febc07f1cdfbedd4c014d",
+    "854d15a5d44ccf58db633241b3b4db90d6e185e4ac889d32a0930a53b2927224",
   );
 });
 

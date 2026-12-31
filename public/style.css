@@ -95,6 +95,12 @@ body::before {
   pointer-events: none;
 }
 
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .glass-card--glow:where(:not([data-surface="solid"], [data-surface="solid"] *)) {
+    background-color: var(--glasskit-preset-tint);
+  }
+}
+
 @supports not (color: color-mix(in srgb, red, blue)) {
   .glass-card {
     background: var(--bg-secondary);
@@ -103,6 +109,7 @@ body::before {
 
 @media (prefers-reduced-transparency: reduce), (forced-colors: active) {
   .glass-card {
+    background-color: var(--bg-secondary);
     box-shadow: none;
   }
 

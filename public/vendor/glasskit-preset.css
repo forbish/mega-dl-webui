@@ -9136,44 +9136,26 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 */
 /* GlassKitPreset applies to opted-in GlassKit glow cards. */
-:where([data-glasskit-preset]) {
-  --glasskit-preset-blur: 10px;
-  --glasskit-preset-compact-blur: 5px;
-  --glasskit-preset-nested-blur: 2.5px;
-  --glasskit-preset-brightness: 1.2;
-  --glasskit-preset-saturation: 150%;
-  --glasskit-preset-edge: 35%;
-  --glasskit-preset-light-bottom: 0%;
-  --glasskit-preset-dark-bottom: 3%;
-  --glasskit-preset-light-low: 4%;
-  --glasskit-preset-dark-low: 7%;
-  --glasskit-preset-light-mid: 9%;
-  --glasskit-preset-dark-mid: 12%;
-  --glasskit-preset-light-top: 15%;
-  --glasskit-preset-dark-top: 18%;
-}
-
 /* Inherit the nearest explicit theme, independently of the tuning scope. */
 :where([data-theme="light"]) { --glasskit-preset-dark: 0; }
 :where([data-theme="dark"]) { --glasskit-preset-dark: 1; }
 
 @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
   :where([data-glasskit-preset]) .glass-card--glow:where(:not([data-surface="solid"], [data-surface="solid"] *)) {
-    --glasskit-preset-surface-blur: var(--glasskit-preset-blur);
+    --glasskit-preset-surface-blur: 10px;
     --glasskit-preset-base-brightness: calc(1 - 0.33 * var(--glasskit-preset-dark, 0));
     --glasskit-preset-contrast: calc(1 - 0.2 * var(--glasskit-preset-dark, 0));
-    --gl-card-glow-top: rgb(255 255 255 / calc(var(--glasskit-preset-light-top) + (var(--glasskit-preset-dark-top) - var(--glasskit-preset-light-top)) * var(--glasskit-preset-dark, 0)));
-    --gl-card-glow-mid: rgb(255 255 255 / calc(var(--glasskit-preset-light-mid) + (var(--glasskit-preset-dark-mid) - var(--glasskit-preset-light-mid)) * var(--glasskit-preset-dark, 0)));
-    --gl-card-glow-low: rgb(255 255 255 / calc(var(--glasskit-preset-light-low) + (var(--glasskit-preset-dark-low) - var(--glasskit-preset-light-low)) * var(--glasskit-preset-dark, 0)));
-    --gl-card-glow-bottom: rgb(255 255 255 / calc(var(--glasskit-preset-light-bottom) + (var(--glasskit-preset-dark-bottom) - var(--glasskit-preset-light-bottom)) * var(--glasskit-preset-dark, 0)));
+    --gl-card-glow-top: rgb(255 255 255 / calc(15% + (18% - 15%) * var(--glasskit-preset-dark, 0)));
+    --gl-card-glow-mid: rgb(255 255 255 / calc(9% + (12% - 9%) * var(--glasskit-preset-dark, 0)));
+    --gl-card-glow-low: rgb(255 255 255 / calc(4% + (7% - 4%) * var(--glasskit-preset-dark, 0)));
+    --gl-card-glow-bottom: rgb(255 255 255 / calc(0% + (3% - 0%) * var(--glasskit-preset-dark, 0)));
     --gl-in-glass-white: 100%;
     --gl-in-glass-shade: transparent;
-    --gl-card-glow-edge: inset 0 22px 30px -24px rgb(255 255 255 / var(--glasskit-preset-edge));
+    --gl-card-glow-edge: inset 0 22px 30px -24px rgb(255 255 255 / 35%);
     --glasskit-preset-filter: blur(var(--glasskit-preset-surface-blur)) contrast(var(--glasskit-preset-contrast))
-      brightness(calc(var(--glasskit-preset-base-brightness) * var(--glasskit-preset-brightness))) saturate(var(--glasskit-preset-saturation));
+      brightness(calc(var(--glasskit-preset-base-brightness) * 1.2)) saturate(150%);
     -webkit-backdrop-filter: var(--gl-solid-backdrop, var(--glasskit-preset-filter));
     backdrop-filter: var(--gl-solid-backdrop, var(--glasskit-preset-filter));
-    background-color: var(--glasskit-preset-tint, transparent);
   }
 
   /* The stock dark nested filter uses opacity(0) and has no brightness term. */
@@ -9185,23 +9167,23 @@ SOFTWARE.
   }
 
   :where([data-glasskit-preset]) .glass-card--glow:where([data-density="compact"], [data-density="compact"] *) {
-    --glasskit-preset-surface-blur: var(--glasskit-preset-compact-blur);
+    --glasskit-preset-surface-blur: 5px;
   }
 
   :where([data-glasskit-preset]) .glass-card .glass-card--glow {
-    --glasskit-preset-surface-blur: var(--glasskit-preset-compact-blur);
+    --glasskit-preset-surface-blur: 5px;
   }
 
   :where([data-glasskit-preset]) .glass-card .glass-card--glow:where([data-density="compact"], [data-density="compact"] *) {
-    --glasskit-preset-surface-blur: var(--glasskit-preset-nested-blur);
+    --glasskit-preset-surface-blur: 2.5px;
   }
 
   @media (max-width: 640px) {
     :where([data-glasskit-preset]) .glass-card--glow {
-      --glasskit-preset-surface-blur: var(--glasskit-preset-compact-blur);
+      --glasskit-preset-surface-blur: 5px;
     }
     :where([data-glasskit-preset]) .glass-card .glass-card--glow {
-      --glasskit-preset-surface-blur: var(--glasskit-preset-nested-blur);
+      --glasskit-preset-surface-blur: 2.5px;
     }
   }
 }

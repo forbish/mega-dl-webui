@@ -22,6 +22,8 @@ async function fetchSettings() {
     const res = await fetch("/api/settings");
     const data = await res.json();
     $("#verify-downloads").checked = data.verifyDownloads;
+    const version = $("#app-version");
+    if (version && data.version) version.textContent = `- v${data.version}`;
     if (typeof data.paused === "boolean") {
       state.paused = data.paused;
     }

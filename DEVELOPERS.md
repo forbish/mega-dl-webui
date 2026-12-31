@@ -18,8 +18,8 @@ To build and run with Docker Compose, use
 Serve only `public/vendor/glasskit-preset.css`. It includes GlassKit 1.52.1
 and both MIT licences. Mega owns the tint, wallpaper and control layout.
 
-Download [@forbish/glasskit-preset 0.1.0](https://github.com/forbish/GlassKitPreset/releases/download/v0.1.0/forbish-glasskit-preset-0.1.0.tgz).
-Verify the archive SHA-256 is `3456447d7ba2d3c4a5cc83ed3624e015744bd7fb965edcfa5dcefd4957e06110`
+Download [@forbish/glasskit-preset 1.0.0](https://github.com/forbish/GlassKitPreset/releases/download/v1.0.0/forbish-glasskit-preset-1.0.0.tgz).
+Verify the archive SHA-256 is `f0d75f4054c8907832068f06e0ef7beaef5a4cce9666cbe94bf3dd4936d093b3`
 before extracting `package/dist/glasskit-preset.css` unchanged into `public/vendor/`.
 Run `node --test test/theme.test.js` to verify the stylesheet checksum and load order.
 

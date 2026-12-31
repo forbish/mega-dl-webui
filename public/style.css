@@ -63,6 +63,8 @@
 }
 
 body {
+  display: flex;
+  flex-direction: column;
   isolation: isolate;
   font-family: var(--font);
   background: var(--bg-primary);
@@ -95,12 +97,6 @@ body::before {
   pointer-events: none;
 }
 
-@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
-  .glass-card--glow:where(:not([data-surface="solid"], [data-surface="solid"] *)) {
-    background-color: var(--glasskit-preset-tint);
-  }
-}
-
 @supports not (color: color-mix(in srgb, red, blue)) {
   .glass-card {
     background: var(--bg-secondary);
@@ -109,7 +105,6 @@ body::before {
 
 @media (prefers-reduced-transparency: reduce), (forced-colors: active) {
   .glass-card {
-    background-color: var(--bg-secondary);
     box-shadow: none;
   }
 
@@ -195,9 +190,41 @@ header {
 /* Main */
 
 main {
+  width: 100%;
   max-width: 990px;
   margin: 0 auto;
-  padding: 24px 20px 60px;
+  padding: 24px 20px;
+}
+
+.signature,
+.signature a {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.signature {
+  margin: auto auto 20px;
+  padding: 0 1rem;
+  border-radius: 999px;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.signature a {
+  min-height: 44px;
+  color: inherit;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.signature a:hover {
+  text-decoration: underline;
+}
+
+.signature svg {
+  width: 1.25rem;
+  fill: currentColor;
 }
 
 /* URL Input */

@@ -1,3 +1,4 @@
+import pkg from "../package.json" with { type: "json" };
 import express from "express";
 import { createServer } from "node:http";
 import { WebSocketServer } from "ws";
@@ -116,6 +117,7 @@ app.get(
   "/api/settings",
   asyncHandler((req, res) => {
     res.json({
+      version: pkg.version,
       verifyDownloads: downloadManager.verifyDownloads,
       paused: downloadManager.paused,
     });

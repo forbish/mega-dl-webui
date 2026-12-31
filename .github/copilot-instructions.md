@@ -36,7 +36,7 @@
 - `npm test` — Node.js built-in test runner (`node --test test/*.test.js`)
 - `docker compose -f compose.dev.yaml up -d --build` — local containerized run
 - Renovate configuration lives in `.github/renovate.json5`
-- An eligible Renovate automerge can publish the next patch release after CI passes on protected `main`. Manually dispatch CI on `main` for other releases. The Forbish Release Publisher App creates the protected version tag.
+- Verified shipping dependency merges can propose an automatic patch through the Node release writer. Use a version and changelog PR for other releases. The Mega Publisher App creates the protected version tag after main CI passes.
 - Branch ruleset requires `test`, `build`, `analyze` status checks — all changes go through PRs
 - `POST /api/demo` — dev-only endpoint to populate fake tasks for screenshots (guarded by `NODE_ENV === "development"`). Demo tasks carry `_demo: true` — `retryTask` silently skips them to avoid hitting missing MEGA nodes
 

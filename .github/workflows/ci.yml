@@ -17,13 +17,9 @@ jobs:
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    permissions:
-      contents: read
-      pull-requests: read
     outputs:
       release_tag: ${{ steps.release_intent.outputs.tag }}
       rehearse: ${{ steps.handoff.outputs.rehearse }}
-      prepare_patch: ${{ steps.renovate_release.outputs.eligible }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -45,7 +41,7 @@ jobs:
       - run: npm ci
 
       - run: npm test
-      - run: python3 -m unittest discover -s test -p test_native_images.py
+      - run: python3 -m unittest discover -s test
 
       - name: Exercise OCI transfer on handoff changes
         id: handoff
@@ -84,15 +80,33 @@ jobs:
             grep -Eq 'Checked [1-9][0-9]* files?' "$RUNNER_TEMP/trunk-check.log"
           done
 
-      - name: Identify an eligible Renovate merge for a patch proposal
-        if: >-
-          github.event_name == 'push' && github.ref_protected &&
-          vars.RELEASE_AUTOMATION_ENABLED == 'true' && vars.RELEASE_PR_AUTOMATION_ENABLED == 'true' &&
-          steps.release_intent.outputs.tag == ''
-        id: renovate_release
+  assessment:
+    needs: test
+    if: >-
+      github.event_name == 'push' && github.ref == 'refs/heads/main' && github.ref_protected &&
+      vars.RELEASE_AUTOMATION_ENABLED == 'true' &&
+      (vars.RELEASE_PR_AUTOMATION_ENABLED == 'true' || needs.test.outputs.release_tag != '')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+      checks: read
+      actions: read
+    outputs:
+      prepare_patch: ${{ steps.evidence.outputs.eligible }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify dependency and generated release evidence
+        id: evidence
         env:
           GH_TOKEN: ${{ github.token }}
-        run: node scripts/renovate-release.mjs
+          TAG: ${{ needs.test.outputs.release_tag }}
+          REPAIR_AUTHORS: ${{ vars.DEPENDENCY_REPAIR_AUTHORS }}
+        run: python3 -m scripts.dependency_release
 
   container:
     needs: test
@@ -126,7 +140,7 @@ jobs:
     if: >-
       github.event_name == 'push' && github.ref == 'refs/heads/main' && github.ref_protected &&
       vars.RELEASE_AUTOMATION_ENABLED == 'true' && needs.test.outputs.release_tag != ''
-    needs: [test, container, build]
+    needs: [test, container, build, assessment]
     permissions:
       checks: read
       contents: write
@@ -142,8 +156,8 @@ jobs:
       DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
 
   prepare-release:
-    if: needs.test.outputs.prepare_patch == 'true'
-    needs: [test, build]
+    if: needs.assessment.outputs.prepare_patch == 'true' && vars.RELEASE_PR_AUTOMATION_ENABLED == 'true'
+    needs: [test, build, assessment]
     permissions:
       contents: read
     uses: ./.github/workflows/prepare-node-release-pr.yml

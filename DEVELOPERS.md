@@ -46,10 +46,16 @@ instructions together. No data migration is needed.
   that commit. The release gate reuses those results.
 - Use [Release](.github/workflows/release.yml) with an explicit tag to recover
   a release or publish a prepared commit after turning the switch on.
-- After installing the repository's Release PR Bot in the main-only
-  `release-pr` environment, set `RELEASE_PR_AUTOMATION_ENABLED` to `true`
-  to prepare and queue a version-and-changelog PR for eligible Renovate merges.
-  Its merge follows the same gate as a human release PR.
+- With `RELEASE_PR_AUTOMATION_ENABLED` on, the existing Node writer prepares
+  a patch PR for a verified shipping pin change. The original Renovate PR can
+  be repaired before merge. Replacement branches named `pr-repair/<number>`
+  require an explicitly approved numeric author ID in the JSON array
+  `DEPENDENCY_REPAIR_AUTHORS` (default empty) and the same original pin changes.
+  Neither the merger nor a label proves authorship.
+- Check the CI assessment summary for held changes. Unreleased product changes,
+  unsupported lockfile changes and incomplete evidence need review. Prepare a
+  normal release PR for mixed changes. Generated releases recheck the source
+  and signed metadata on main before publication.
 - If publication fails after reserving the tag, rerun the original release
   workflow. The existing tag must still match the original tested commit.
 - The dedicated Mega Publisher App creates the tag through `release-tag`.

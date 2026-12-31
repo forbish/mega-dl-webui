@@ -61,6 +61,12 @@
           "target": ".github/scripts/open-pages-pin-pr.py",
           "digest": "sha256:9fb7ad27371cde43acd2e3ce56bd6caa130d3f53ff757668b6bab7cfc2897787",
           "digestSource": "https://raw.githubusercontent.com/forbish/repo-template/518b019337318ffbe93cc9d0f570ba6220201b4f/release/open-pages-pin-pr.py"
+        },
+        {
+          "source": "release/dependency-evidence.py",
+          "target": ".github/scripts/dependency-evidence.py",
+          "digest": "sha256:cdd352df813a40a668e43d544d6113a91407be5282cb4bfc523fcd3d288d00e5",
+          "digestSource": "https://raw.githubusercontent.com/forbish/repo-template/518b019337318ffbe93cc9d0f570ba6220201b4f/release/dependency-evidence.py"
         }
       ],
       "currentValue": "library",

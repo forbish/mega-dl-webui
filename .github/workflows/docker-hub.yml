@@ -129,6 +129,7 @@ jobs:
           cosign sign --yes "$DESTINATION@$DIGEST"
           bash .github/scripts/verify-oci-image.sh signature-after-sign "$DESTINATION" "$DIGEST" exact \
             "https://github.com/$GITHUB_REPOSITORY/.github/workflows/docker-hub.yml@refs/heads/main"
+          bash scripts/verify-public-image.sh "$DESTINATION" "$VERSION" "$DIGEST"
           latest=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
           if [[ "$latest" == "v$VERSION" ]]; then
             docker buildx imagetools create \

@@ -22,6 +22,7 @@ jobs:
       pull-requests: read
     outputs:
       release_tag: ${{ steps.release_intent.outputs.tag }}
+      rehearse: ${{ steps.handoff.outputs.rehearse }}
       prepare_patch: ${{ steps.renovate_release.outputs.eligible }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -44,6 +45,16 @@ jobs:
       - run: npm ci
 
       - run: npm test
+      - run: python3 -m unittest discover -s test -p test_native_images.py
+
+      - name: Exercise OCI transfer on handoff changes
+        id: handoff
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          changes=$(git diff --name-only "$BASE" HEAD -- .github/workflows/{ci,native-images,release,docker-hub}.yml .github/actions/assemble scripts/native_images.py scripts/verify-public-image.sh)
+          if [[ -n "$changes" ]]; then echo "rehearse=true" >> "$GITHUB_OUTPUT"; fi
 
       - name: Check Trunk tooling changes
         if: github.event_name == 'pull_request'
@@ -84,74 +95,38 @@ jobs:
         run: node scripts/renovate-release.mjs
 
   container:
-    name: Container (${{ matrix.platform }})
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - platform: amd64
-            runner: ubuntu-latest
-            node-arch: x64
-          - platform: arm64
-            runner: ubuntu-24.04-arm
-            node-arch: arm64
-    runs-on: ${{ matrix.runner }}
-    timeout-minutes: 20
-    env:
-      BUILDKIT_IMAGE: moby/buildkit:v0.35.2@sha256:806a47f64ca083ba5729962932a9a5221cce2caf09948e20e671161835091f0c
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
-        with:
-          version: v0.39.1
-          driver-opts: image=${{ env.BUILDKIT_IMAGE }}
-
-      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
-        env:
-          DOCKER_BUILD_RECORD_UPLOAD: "false"
-        with:
-          context: .
-          push: false
-          load: true
-          platforms: linux/${{ matrix.platform }}
-          tags: mega-dl-webui:test
-          cache-from: type=gha,scope=ci-${{ matrix.platform }}
-          cache-to: type=gha,scope=ci-${{ matrix.platform }},mode=max
-
-      - name: Smoke test the production image
-        env:
-          EXPECTED_ARCH: ${{ matrix.node-arch }}
-        run: |
-          docker run -d --name mega-dl-smoke --read-only --cap-drop ALL \
-            -e PORT=8081 -p 127.0.0.1:8081:8081 mega-dl-webui:test
-          trap 'docker logs mega-dl-smoke; docker rm -f mega-dl-smoke' EXIT
-          curl --fail --silent --show-error --max-time 2 --retry 10 --retry-all-errors \
-            http://127.0.0.1:8081/api/health
-          docker exec mega-dl-smoke /nodejs/bin/node /app/healthcheck.js
-          test "$(docker exec mega-dl-smoke /nodejs/bin/node -p process.arch)" = "$EXPECTED_ARCH"
-          runtime_major=$(docker exec mega-dl-smoke /nodejs/bin/node -p 'process.versions.node.split(".")[0]')
-          build_version=$(cat .node-version)
-          test "$runtime_major" = "${build_version%%.*}"
+    needs: test
+    uses: ./.github/workflows/native-images.yml
+    with:
+      tag: ${{ needs.test.outputs.release_tag }}
+      rehearse: ${{ needs.test.outputs.rehearse == 'true' }}
 
   build:
     if: always()
-    needs: container
+    needs: [test, container]
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - name: Require both container smoke tests
         env:
           CONTAINER_RESULT: ${{ needs.container.result }}
         run: test "$CONTAINER_RESULT" = success
 
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: github.event_name == 'pull_request' && (needs.test.outputs.rehearse == 'true' || needs.test.outputs.release_tag)
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/assemble
+        if: github.event_name == 'pull_request' && (needs.test.outputs.rehearse == 'true' || needs.test.outputs.release_tag)
+        with:
+          amd64: ${{ needs.container.outputs.amd64 }}
+          arm64: ${{ needs.container.outputs.arm64 }}
+
   release:
     if: >-
       github.event_name == 'push' && github.ref == 'refs/heads/main' && github.ref_protected &&
       vars.RELEASE_AUTOMATION_ENABLED == 'true' && needs.test.outputs.release_tag != ''
-    needs: [test, build]
+    needs: [test, container, build]
     permissions:
       checks: read
       contents: write
@@ -160,6 +135,8 @@ jobs:
     uses: ./.github/workflows/release.yml
     with:
       tag: ${{ needs.test.outputs.release_tag }}
+      amd64: ${{ needs.container.outputs.amd64 }}
+      arm64: ${{ needs.container.outputs.arm64 }}
     secrets:
       RELEASE_TAG_APP_PRIVATE_KEY: ${{ secrets.RELEASE_TAG_APP_PRIVATE_KEY }}
       DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}

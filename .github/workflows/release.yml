@@ -3,6 +3,12 @@ name: Release
 on:
   workflow_call:
     inputs:
+      amd64:
+        required: true
+        type: string
+      arm64:
+        required: true
+        type: string
       tag:
         required: true
         type: string
@@ -117,9 +123,18 @@ jobs:
           [[ "$remote" == "$GITHUB_SHA" ]]
           echo "tag=$RELEASE_TAG" >> "$GITHUB_OUTPUT"
 
-  publish:
+  requalify:
     needs: version
-    if: needs.version.outputs.tag != ''
+    if: github.event_name == 'workflow_dispatch' && needs.version.outputs.published != 'true'
+    uses: ./.github/workflows/native-images.yml
+    with:
+      tag: ${{ needs.version.outputs.tag }}
+
+  publish:
+    needs: [version, requalify]
+    if: >-
+      !cancelled() && needs.version.result == 'success' && needs.version.outputs.tag != '' &&
+      (needs.requalify.result == 'success' || needs.requalify.result == 'skipped')
     outputs:
       digest: ${{ steps.verified.outputs.digest }}
     runs-on: ubuntu-latest
@@ -132,19 +147,12 @@ jobs:
       RELEASE_TAG: ${{ needs.version.outputs.tag }}
       IMAGE: ghcr.io/${{ github.repository }}
       BUILDKIT_IMAGE: moby/buildkit:v0.35.2@sha256:806a47f64ca083ba5729962932a9a5221cce2caf09948e20e671161835091f0c
-      QEMU_IMAGE: tonistiigi/binfmt:qemu-v10.2.3-68@sha256:400a4873b838d1b89194d982c45e5fb3cda4593fbfd7e08a02e76b03b21166f0
-      SBOM_GENERATOR: docker/buildkit-syft-scanner:stable-1@sha256:a190379321cf51fba8c284a1834555b55e7bf58d577d574db23370461defc430
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
       - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
-
-      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
-        with:
-          image: ${{ env.QEMU_IMAGE }}
-          platforms: arm64
 
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
         with:
@@ -156,13 +164,6 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-
-      - uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
-        id: meta
-        with:
-          images: ${{ env.IMAGE }}
-          flavor: latest=false
-          tags: type=semver,pattern={{version}},value=${{ env.RELEASE_TAG }}
 
       - name: Resolve any existing version image
         id: existing
@@ -177,30 +178,35 @@ jobs:
               gh api "repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG" |
                 node scripts/check-release-image.mjs "$RELEASE_TAG" "$IMAGE" "$digest"
             fi
+            bash .github/scripts/verify-oci-image.sh signature "$IMAGE" "$digest" exact \
+              "https://github.com/$GITHUB_REPOSITORY/.github/workflows/release.yml@refs/heads/main"
             echo "digest=$digest" >> "$GITHUB_OUTPUT"
           elif [[ "$PUBLISHED" == true || ( "$digest" != *": not found" && "$digest" != *"manifest unknown"* ) ]]; then
             echo "$digest" >&2
             exit 1
           fi
 
-      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+      - uses: ./.github/actions/assemble
+        id: native
         if: steps.existing.outputs.digest == ''
-        id: build-and-push
         with:
-          context: .
-          platforms: linux/amd64,linux/arm64
-          outputs: type=image,name=${{ env.IMAGE }},push-by-digest=true,push=true
-          labels: ${{ steps.meta.outputs.labels }}
-          provenance: mode=max
-          sbom: generator=${{ env.SBOM_GENERATOR }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          amd64: ${{ needs.requalify.outputs.amd64 || inputs.amd64 }}
+          arm64: ${{ needs.requalify.outputs.arm64 || inputs.arm64 }}
+
+      - name: Push the verified index by digest
+        if: steps.existing.outputs.digest == ''
+        env:
+          DIGEST: ${{ steps.native.outputs.digest }}
+        run: |
+          [[ "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]
+          skopeo copy --all --preserve-digests --dest-authfile "$HOME/.docker/config.json" \
+            "oci:$RUNNER_TEMP/native" "docker://$IMAGE@$DIGEST"
 
       - name: Verify, sign, and tag the image
         id: verified
         shell: bash
         env:
-          DIGEST: ${{ steps.existing.outputs.digest || steps.build-and-push.outputs.digest }}
+          DIGEST: ${{ steps.existing.outputs.digest || steps.native.outputs.digest }}
         run: |
           [[ "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]
           ref="$IMAGE@$DIGEST"
@@ -225,6 +231,7 @@ jobs:
             exit 1
           fi
           bash .github/scripts/verify-oci-image.sh tags "$IMAGE" "$DIGEST" "$version"
+          bash scripts/verify-public-image.sh "$IMAGE" "$version" "$DIGEST"
           echo "digest=$DIGEST" >> "$GITHUB_OUTPUT"
       - name: Publish the GitHub release
         if: needs.version.outputs.published != 'true'

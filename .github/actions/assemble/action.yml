@@ -1,0 +1,45 @@
+name: Assemble tested native images
+description: Verify same-run OCI exports and construct the multi-platform index
+inputs:
+  amd64:
+    required: true
+    description: Native amd64 smoke receipt
+  arm64:
+    required: true
+    description: Native arm64 smoke receipt
+outputs:
+  digest:
+    description: Verified index digest
+    value: ${{ steps.index.outputs.digest }}
+runs:
+  using: composite
+  steps:
+    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      with:
+        artifact-ids: ${{ fromJSON(inputs.amd64).id }},${{ fromJSON(inputs.arm64).id }}
+        path: ${{ runner.temp }}/exports
+        merge-multiple: true
+    - id: index
+      shell: bash
+      env:
+        AMD64: ${{ inputs.amd64 }}
+        ARM64: ${{ inputs.arm64 }}
+      run: |
+        digest=$(python3 scripts/native_images.py assemble "$RUNNER_TEMP/exports")
+        echo "digest=$digest" >> "$GITHUB_OUTPUT"
+        command -v skopeo || sudo apt-get install -y skopeo
+        skopeo inspect --raw "oci:$RUNNER_TEMP/native" | sha256sum | grep -F "${digest#sha256:}"
+    - name: Rehearse registry publication and anonymous pull
+      if: github.event_name == 'pull_request'
+      shell: bash
+      env:
+        DIGEST: ${{ steps.index.outputs.digest }}
+        REGISTRY: registry:3@sha256:b16f50434f3fc0f545c4b340b166b0d80f229c027859729bff1407396d006586
+      run: |
+        docker run -d --name rehearsal -p 127.0.0.1:5000:5000 "$REGISTRY"
+        trap 'docker rm -f rehearsal' EXIT
+        image=127.0.0.1:5000/mega
+        curl -fsS --retry 5 --retry-all-errors --max-time 3 http://127.0.0.1:5000/v2/
+        skopeo copy --all --preserve-digests --dest-tls-verify=false "oci:$RUNNER_TEMP/native" "docker://$image@$DIGEST"
+        skopeo copy --all --preserve-digests --src-tls-verify=false --dest-tls-verify=false "docker://$image@$DIGEST" "docker://$image:test"
+        bash scripts/verify-public-image.sh "$image" test "$DIGEST"

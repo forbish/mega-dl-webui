@@ -53,7 +53,7 @@ jobs:
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
         run: |
-          changes=$(git diff --name-only "$BASE" HEAD -- .github/workflows/{ci,native-images,release}.yml .github/actions/assemble scripts/native_images.py)
+          changes=$(git diff --name-only "$BASE" HEAD -- .github/workflows/{ci,native-images,release}.yml .github/actions/assemble scripts/native_images.py scripts/verify-public-image.sh)
           if [[ -n "$changes" ]]; then echo "rehearse=true" >> "$GITHUB_OUTPUT"; fi
 
       - name: Check Trunk tooling changes

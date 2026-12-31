@@ -58,11 +58,12 @@ instructions together. No data migration is needed.
 - For a release, each native runner loads and smoke-tests its OCI export.
   CI passes the artifact ID, archive hash and tested config ID to the publisher
   as job outputs. The publisher assembles those same images without rebuilding.
-  PRs that change this path rehearse assembly without pushing. Exports expire
+  PRs that change this path rehearse a push and anonymous pull on loopback. Exports expire
   after seven days. Rerun all jobs to refresh expired or mixed attempts.
   A manual release requalifies both platforms if publication is incomplete.
 - The publisher passes the verified GHCR index digest to the mirror. It must
-  match the release notes and the version tag. Recovery of a published release
+  match the release notes and the version tag. Both registries must serve the
+  same image anonymously before rolling tags move. Recovery of a published release
   requires the original image. Standalone backfills of older releases without
   a recorded digest still require a valid GHCR signature.
 - Update the vendored release gate via a reviewed library pin. Renovate skips

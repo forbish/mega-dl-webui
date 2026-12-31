@@ -231,6 +231,7 @@ jobs:
             exit 1
           fi
           bash .github/scripts/verify-oci-image.sh tags "$IMAGE" "$DIGEST" "$version"
+          bash scripts/verify-public-image.sh "$IMAGE" "$version" "$DIGEST"
           echo "digest=$DIGEST" >> "$GITHUB_OUTPUT"
       - name: Publish the GitHub release
         if: needs.version.outputs.published != 'true'

@@ -49,6 +49,27 @@ class ReleasePolicy(unittest.TestCase):
             with self.assertRaises(ValueError):
                 release.decision(head, "", 1, [])
 
+    @patch("scripts.dependency_release.sleep")
+    @patch("scripts.dependency_release.api")
+    def test_delayed_merge_association(self, api, sleep):
+        head = "a" * 40
+        pr = dict(merged_at="merged", merge_commit_sha=head, user=dict(id=29139614),
+                  head=dict(ref="renovate/ws"))
+        api.side_effect = [[], [pr], dict(tag_name="v1.2.4", immutable=True)]
+        with patch.object(release, "assess", return_value=dict(verdict="qualified", reason="ok")):
+            self.assertEqual(release.decision(head, "", 1, [])[0], "qualified")
+        sleep.assert_called_once_with(2)
+
+    @patch("scripts.dependency_release.sleep")
+    @patch("scripts.dependency_release.api", return_value=[])
+    def test_missing_association_holds_both_paths(self, api, sleep):
+        head = "a" * 40
+        self.assertEqual(release.decision(head, "", 1, [])[0], "blocked")
+        self.assertEqual(api.call_count, 4)
+        self.assertEqual(sleep.call_count, 3)
+        with self.assertRaisesRegex(ValueError, "association"):
+            release.decision(head, "v1.2.8", 1, [])
+
     def test_automation_requires_qualified_source(self):
         workflow = Path(".github/workflows/ci.yml").read_text()
         self.assertIn("needs.assessment.outputs.prepare_patch == 'true'", workflow)

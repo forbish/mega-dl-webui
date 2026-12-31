@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.7]
+
+- Refresh the light and dark themes with GlassKitPreset. Panels use less blur on small screens and stay opaque when Reduce Transparency or forced colours are active. [#211](https://github.com/forbish/mega-dl-webui/pull/211)
+
 ## [1.2.6]
 
 - Use the crimson download tray in the header and browser tab. Restore the README banner and refresh the screenshot. [#207](https://github.com/forbish/mega-dl-webui/pull/207)

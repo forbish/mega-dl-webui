@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.8]
+
+- Refresh the download controls with crimson primary buttons, a green verification switch and blue progress bars.
+- Soften the glass effect on download cards and show the app version in the footer.
+
 ## [1.2.7]
 
 - Refresh the light and dark themes with GlassKitPreset. Panels use less blur on small screens and stay opaque when Reduce Transparency or forced colours are active. [#211](https://github.com/forbish/mega-dl-webui/pull/211)

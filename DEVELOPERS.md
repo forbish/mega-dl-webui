@@ -55,8 +55,10 @@ instructions together. No data migration is needed.
 - The dedicated Mega Publisher App creates the tag through `release-tag`.
   GitHub Actions publishes the release and signs the GHCR image index with
   Cosign. The amd64 and arm64 images each include provenance and an SPDX SBOM.
-- Releases record the signed GHCR digest. The workflows verify registry tags
-  against that digest before completing promotion.
+- The publisher passes the verified GHCR index digest to the mirror. It must
+  match the release notes and the version tag. Recovery of a published release
+  requires the original image. Standalone backfills of older releases without
+  a recorded digest still require a valid GHCR signature.
 - Update the vendored release gate via a reviewed library pin. Renovate skips
   the managed workflow so it remains an exact copy.
 - The numbered changelog entry precedes GitHub-generated PR notes, including dependency updates.

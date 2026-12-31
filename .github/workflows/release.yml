@@ -120,6 +120,8 @@ jobs:
   publish:
     needs: version
     if: needs.version.outputs.tag != ''
+    outputs:
+      digest: ${{ steps.verified.outputs.digest }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -165,11 +167,18 @@ jobs:
       - name: Resolve any existing version image
         id: existing
         shell: bash
+        env:
+          PUBLISHED: ${{ needs.version.outputs.published }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           if digest=$(docker buildx imagetools inspect "$IMAGE:${RELEASE_TAG#v}" --format '{{.Manifest.Digest}}' 2>&1); then
             [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+            if [[ "$PUBLISHED" == true ]]; then
+              gh api "repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG" |
+                node scripts/check-release-image.mjs "$RELEASE_TAG" "$IMAGE" "$digest"
+            fi
             echo "digest=$digest" >> "$GITHUB_OUTPUT"
-          elif [[ "$digest" != *": not found" && "$digest" != *"manifest unknown"* ]]; then
+          elif [[ "$PUBLISHED" == true || ( "$digest" != *": not found" && "$digest" != *"manifest unknown"* ) ]]; then
             echo "$digest" >&2
             exit 1
           fi
@@ -188,10 +197,12 @@ jobs:
           cache-to: type=gha,mode=max
 
       - name: Verify, sign, and tag the image
+        id: verified
         shell: bash
         env:
           DIGEST: ${{ steps.existing.outputs.digest || steps.build-and-push.outputs.digest }}
         run: |
+          [[ "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]
           ref="$IMAGE@$DIGEST"
           docker buildx imagetools inspect "$ref" --format '{{json .Image}}' |
             jq -e --arg sha "$GITHUB_SHA" 'all(."linux/amd64", ."linux/arm64"; .config.Labels["org.opencontainers.image.revision"] == $sha)'
@@ -214,11 +225,12 @@ jobs:
             exit 1
           fi
           bash .github/scripts/verify-oci-image.sh tags "$IMAGE" "$DIGEST" "$version"
+          echo "digest=$DIGEST" >> "$GITHUB_OUTPUT"
       - name: Publish the GitHub release
         if: needs.version.outputs.published != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-          DIGEST: ${{ steps.existing.outputs.digest || steps.build-and-push.outputs.digest }}
+          DIGEST: ${{ steps.verified.outputs.digest }}
         run: |
           python3 .github/scripts/release-gate.py --tag "$RELEASE_TAG" --profile node \
             --notes-file "$RUNNER_TEMP/release-notes.md"
@@ -228,7 +240,7 @@ jobs:
       - name: Promote the published digest to rolling GHCR tags
         env:
           GH_TOKEN: ${{ github.token }}
-          DIGEST: ${{ steps.existing.outputs.digest || steps.build-and-push.outputs.digest }}
+          DIGEST: ${{ steps.verified.outputs.digest }}
         run: |
           [[ $(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name) == "$RELEASE_TAG" ]]
           version="${RELEASE_TAG#v}"
@@ -247,5 +259,6 @@ jobs:
     uses: ./.github/workflows/docker-hub.yml
     with:
       tag: ${{ needs.version.outputs.tag }}
+      expected_digest: ${{ needs.publish.outputs.digest || 'missing' }}
     secrets:
       DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}

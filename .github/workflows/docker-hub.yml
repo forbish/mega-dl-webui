@@ -6,6 +6,9 @@ on:
       tag:
         required: true
         type: string
+      expected_digest:
+        required: true
+        type: string
     secrets:
       DOCKERHUB_TOKEN:
         description: Provided by the docker-hub environment on the mirror job.
@@ -53,6 +56,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REQUESTED_TAG: ${{ inputs.tag }}
+          EXPECTED_DIGEST: ${{ inputs.expected_digest }}
         run: |
           [[ "$NAMESPACE" =~ ^[a-z0-9][a-z0-9_-]*$ ]]
           tag="$REQUESTED_TAG"
@@ -60,12 +64,10 @@ jobs:
             tag=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
           fi
           [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
-          published=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" \
-            --jq 'select(.draft == false and .prerelease == false) | .tag_name')
-          test "$published" = "$tag"
           version="${tag#v}"
           digest=$(docker buildx imagetools inspect "$SOURCE:$version" --format '{{.Manifest.Digest}}')
-          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" |
+            node scripts/check-release-image.mjs "$tag" "$SOURCE" "$digest" "$EXPECTED_DIGEST"
           bash .github/scripts/verify-oci-image.sh signature "$SOURCE" "$digest" regex \
             "^https://github.com/$GITHUB_REPOSITORY/\\.github/workflows/(ci|release)\\.yml@refs/heads/main$"
           echo "version=$version" >> "$GITHUB_OUTPUT"

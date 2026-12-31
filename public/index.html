@@ -1,10 +1,11 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-glasskit-preset>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>MEGA Downloader</title>
     <link rel="icon" type="image/svg+xml" href="tray.svg" />
+    <link rel="stylesheet" href="vendor/glasskit-preset.css" />
     <link rel="stylesheet" href="style.css" />
   </head>
 
@@ -124,7 +125,7 @@
         </h1>
         <button
           id="theme-toggle"
-          class="glass"
+          class="glass-card glass-card--glow"
           type="button"
           aria-label="Toggle theme"
         >
@@ -141,7 +142,7 @@
     <main>
       <section class="url-input">
         <form id="url-form">
-          <div class="input-group glass">
+          <div class="input-group glass-card glass-card--glow">
             <input
               type="url"
               id="mega-url"
@@ -159,7 +160,10 @@
         </form>
       </section>
 
-      <section id="file-browser" class="file-browser glass hidden">
+      <section
+        id="file-browser"
+        class="file-browser glass-card glass-card--glow hidden"
+      >
         <div class="browser-header">
           <h2 id="folder-name">Folder Name</h2>
           <div class="browser-actions">
@@ -176,7 +180,7 @@
         <div id="file-tree" class="file-tree"></div>
       </section>
 
-      <section class="downloads-section glass">
+      <section class="downloads-section glass-card glass-card--glow">
         <div class="downloads-header">
           <h2>Downloads</h2>
           <div class="downloads-header-actions">

@@ -183,7 +183,7 @@ function renderDownloadCard(task) {
       ? `<div class="dl-error">${escapeHtml(task.error)}</div>`
       : "";
 
-  return `<div class="dl-card status-${escapeHtml(task.status)}" data-task-id="${escapeHtml(task.id)}">
+  return `<div class="dl-card glass-card glass-card--glow status-${escapeHtml(task.status)}" data-task-id="${escapeHtml(task.id)}">
     <div class="dl-card-header">
       <span class="dl-name" title="${escapeHtml(task.name)}">${escapeHtml(task.name)}</span>
       ${retryHtml}${cancelHtml}

@@ -13,6 +13,19 @@ DOWNLOAD_DIR=./downloads npm run dev
 To build and run with Docker Compose, use
 `docker compose -f compose.dev.yaml up -d --build`.
 
+## GlassKitPreset
+
+Serve only `public/vendor/glasskit-preset.css`. It includes GlassKit 1.52.1
+and both MIT licences. Mega owns the tint, wallpaper and control layout.
+
+To reproduce the file, build [GlassKitPreset at 16600a2](https://github.com/forbish/GlassKitPreset/tree/16600a219621a7df3ee74e3a8dab38ffaee1c229)
+with LF checkouts and Node 24. Run `npm run build -- /path/to/GlassKit`
+in the preset checkout and copy `dist/glasskit-preset.css` unchanged.
+Its SHA-256 is `290dc4169f4e61f8144eca8496c5e3ebadce45aec16febc07f1cdfbedd4c014d`.
+
+For rollback, revert the integration as a unit, including the theme script,
+tests, queue markup, stylesheet and vendored file. No data migration is needed.
+
 ## Releases
 
 - [Renovate](.github/renovate.json5) can auto-merge eligible minor, patch, and

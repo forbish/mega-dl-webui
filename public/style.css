@@ -12,9 +12,14 @@
   --bg-tertiary: #46345e28;
   --text-primary: #201a35;
   --text-secondary: #403858;
-  --accent: #59489c;
-  --accent-hover: #6c58b5;
-  --accent-ink: #3e398a;
+  --accent: #c41435;
+  --accent-hover: #a9102d;
+  --accent-ink: #174d99;
+  --transfer: #1767d3;
+  --switch-on: #00875f;
+  --button: #f5f6f7;
+  --button-hover: #e4e7eb;
+  --focus: var(--accent-ink);
   --success: #215f43;
   --error: #a72b36;
   --warning: #ffd60a;
@@ -43,9 +48,14 @@
   --bg-tertiary: #dee7ff29;
   --text-primary: #f6f1fc;
   --text-secondary: #dfd5f1;
-  --accent: #4d5ccb;
-  --accent-hover: #5463ce;
-  --accent-ink: #bcd0ff;
+  --accent: #d61d40;
+  --accent-hover: #bf1434;
+  --accent-ink: #b6d8ff;
+  --transfer: #559fff;
+  --switch-on: #00966e;
+  --button: #363941;
+  --button-hover: #484c56;
+  --focus: #a2cfff;
   --success: #91e8bb;
   --error: #ffabb3;
   --border: #e1d3ff38;
@@ -241,7 +251,7 @@ main {
 }
 
 .input-group:focus-within {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -263,7 +273,7 @@ main {
 
 #load-btn {
   border: none;
-  border-radius: 11px;
+  border-radius: var(--radius-sm);
   background: var(--accent);
   color: #fff;
   padding: 14px 24px;
@@ -340,9 +350,11 @@ main {
   flex-shrink: 0;
 }
 
-.browser-actions button {
+.browser-actions button,
+.clear-btn {
   border: 1px solid var(--border);
-  background: var(--bg-primary);
+  background: var(--button);
+  font-weight: 600;
   color: var(--text-primary);
   padding: 6px 14px;
   font-size: 0.85rem;
@@ -353,8 +365,9 @@ main {
   white-space: nowrap;
 }
 
-.browser-actions button:hover {
-  background: var(--bg-tertiary);
+.browser-actions button:hover,
+.clear-btn:hover {
+  background: var(--button-hover);
 }
 
 .browser-actions button.primary {
@@ -533,7 +546,7 @@ main {
 }
 
 .toggle-track {
-  width: 34px;
+  width: 36px;
   height: 20px;
   background: var(--control-border);
   border-radius: 10px;
@@ -557,15 +570,15 @@ main {
 }
 
 .verify-toggle input[type="checkbox"]:checked + .toggle-track {
-  background: var(--accent);
+  background: var(--switch-on);
 }
 
 .verify-toggle input[type="checkbox"]:checked + .toggle-track::after {
-  transform: translateX(14px);
+  transform: translateX(16px);
 }
 
 .verify-toggle input[type="checkbox"]:focus-visible + .toggle-track {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -576,21 +589,8 @@ main {
 }
 
 .clear-btn {
-  border: 1px solid var(--border);
-  background: var(--tile);
-  color: var(--text-primary);
-  padding: 4px 12px;
+  padding: 5px 10px;
   font-size: 0.8rem;
-  font-family: var(--font);
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-  transition:
-    background 0.15s,
-    color 0.15s;
-}
-
-.clear-btn:hover {
-  background: var(--bg-tertiary);
 }
 
 .clear-btn.hidden {
@@ -690,7 +690,7 @@ main {
   height: 100%;
   border-radius: 3px;
   transition: width 0.3s ease;
-  background: var(--accent);
+  background: var(--transfer);
 }
 
 .status-completed .dl-progress-fill {
@@ -708,10 +708,6 @@ main {
 
 .status-skipped .dl-progress-fill {
   background: var(--warning);
-}
-
-.status-downloading .dl-progress-fill {
-  background: linear-gradient(90deg, var(--accent), var(--accent-hover));
 }
 
 .status-paused .dl-progress-fill {
@@ -873,7 +869,7 @@ main {
 /* Focus */
 
 :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 

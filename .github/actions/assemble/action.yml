@@ -39,7 +39,7 @@ runs:
         docker run -d --name rehearsal -p 127.0.0.1:5000:5000 "$REGISTRY"
         trap 'docker rm -f rehearsal' EXIT
         image=127.0.0.1:5000/mega
-        curl -fsS --retry 5 --retry-connrefused http://127.0.0.1:5000/v2/
+        curl -fsS --retry 5 --retry-all-errors --max-time 3 http://127.0.0.1:5000/v2/
         skopeo copy --all --preserve-digests --dest-tls-verify=false "oci:$RUNNER_TEMP/native" "docker://$image@$DIGEST"
         skopeo copy --all --preserve-digests --src-tls-verify=false --dest-tls-verify=false "docker://$image@$DIGEST" "docker://$image:test"
         bash scripts/verify-public-image.sh "$image" test "$DIGEST"

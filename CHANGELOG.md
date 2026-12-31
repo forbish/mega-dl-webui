@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.6]
+
+- Use the crimson download tray in the header and browser tab. Restore the README banner and refresh the screenshot. [#207](https://github.com/forbish/mega-dl-webui/pull/207)
+- Fix background blur in Safari versions that require the WebKit prefix. Panels stay opaque when Reduce Transparency is enabled. [#202](https://github.com/forbish/mega-dl-webui/pull/202)
+
 ## [1.2.5]
 
 - Include the reviewed dependency update at [88f6f11](https://github.com/forbish/mega-dl-webui/commit/88f6f116fddee63675581bfc99efac5a5209743e).

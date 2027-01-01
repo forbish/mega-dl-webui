@@ -15,16 +15,12 @@ To build and run with Docker Compose, use
 
 ## GlassKitPreset
 
-Serve only `public/vendor/glasskit-preset.css`. It includes GlassKit 1.52.1
-and both MIT licences. Mega owns the tint, wallpaper and control layout.
+The browser loads [GlassKitPreset 1.0.1](https://cdn.jsdelivr.net/gh/forbish/GlassKitPreset@v1.0.1/dist/glasskit-preset.css)
+before the local styles. If you set a Content Security Policy, allow that exact URL
+in `style-src-elem`. Without CDN access the panels use solid theme colours.
 
-Download [@forbish/glasskit-preset 1.0.0](https://github.com/forbish/GlassKitPreset/releases/download/v1.0.0/forbish-glasskit-preset-1.0.0.tgz).
-Verify the archive SHA-256 is `f0d75f4054c8907832068f06e0ef7beaef5a4cce9666cbe94bf3dd4936d093b3`
-before extracting `package/dist/glasskit-preset.css` unchanged into `public/vendor/`.
-Run `node --test test/theme.test.js` to verify the stylesheet checksum and load order.
-
-To roll back this update, revert the vendored CSS, local tint rules, test checksum and these
-instructions together. No data migration is needed.
+Update the URL and SHA-384 integrity value together in `public/index.html` and
+`test/theme.test.js`. Check both themes with the stylesheet loaded and blocked.
 
 ## Releases
 

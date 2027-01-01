@@ -97,6 +97,13 @@ body::before {
     var(--wallpaper) center / cover no-repeat;
 }
 
+/* Keep panels readable if the browser cannot load the preset. */
+@layer fallback {
+  .glass-card {
+    background-color: var(--bg-secondary);
+  }
+}
+
 .glass-card {
   --gl-color-bg-mid: var(--bg-secondary);
   border: 1px solid var(--rim);

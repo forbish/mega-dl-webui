@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.9]
+
+- Load GlassKitPreset from jsDelivr with integrity verification. Panels use solid colours if the stylesheet is blocked or unavailable.
+- Fix automatic Docker Hub mirroring after a successful GHCR publication when the release reuses tested images.
+
 ## [1.2.8]
 
 - Refresh the download controls with crimson primary buttons, a green verification switch and blue progress bars.

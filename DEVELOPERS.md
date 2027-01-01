@@ -15,12 +15,10 @@ To build and run with Docker Compose, use
 
 ## GlassKitPreset
 
-The browser loads [GlassKitPreset 1.0.1](https://cdn.jsdelivr.net/gh/forbish/GlassKitPreset@v1.0.1/dist/glasskit-preset.css)
-before the local styles. If you set a Content Security Policy, allow that exact URL
-in `style-src-elem`. Without CDN access the panels use solid theme colours.
-
-Update the URL and SHA-384 integrity value together in `public/index.html` and
-`test/theme.test.js`. Check both themes with the stylesheet loaded and blocked.
+Renovate reads the GlassKitPreset release feed and updates the versioned jsDelivr URL
+and SHA-384 integrity value together in `public/index.html`. If your proxy sets
+a Content Security Policy, allow the exact stylesheet URL in `style-src-elem`
+when upgrading. Without CDN access the panels use solid theme colours.
 
 ## Releases
 

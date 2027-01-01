@@ -1,16 +1,30 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-test("the UI loads the pinned GlassKitPreset bundle once before local styles", () => {
+test("the UI loads the pinned GlassKitPreset bundle once before local styles", async () => {
   const html = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
   const styles = html.match(/<link\s+rel="stylesheet"[^>]*>/g);
   assert.equal(styles.length, 2);
-  assert.ok(styles[0].includes('href="https://cdn.jsdelivr.net/gh/forbish/GlassKitPreset@v1.0.1/dist/glasskit-preset.css"'));
-  assert.ok(styles[0].includes('integrity="sha384-u9WnVvTcvI5bMosV7WUTvQ9EM73J3kvPrzSLzIv8+v7MLd3of4tkbDWfVFAv6knz"'));
+  const [, href, integrity] = styles[0].match(
+    /href="(https:\/\/cdn\.jsdelivr\.net\/gh\/forbish\/GlassKitPreset@v[1-9]\d*\.\d+\.\d+\/dist\/glasskit-preset\.css)"\s+integrity="(sha384-[A-Za-z0-9+/]{64})"/,
+  ) ?? [];
+  assert.ok(href, "Expected a versioned GlassKitPreset URL and SHA-384 integrity");
   assert.match(styles[0], /crossorigin="anonymous"/);
   assert.match(styles[0], /referrerpolicy="no-referrer"/);
   assert.match(styles[1], /href="style\.css"/);
+
+  // Keep local tests offline and unrelated CI runs independent of CDN availability.
+  const base = process.env.PRESET_BASE;
+  if (!base) return;
+  const previous = execFileSync("git", ["show", base + ":public/index.html"], { encoding: "utf8" });
+  if (previous.includes(styles[0])) return;
+  const response = await fetch(href, { redirect: "error", signal: AbortSignal.timeout(15000) });
+  assert.equal(response.status, 200);
+  const hash = createHash("sha384").update(new Uint8Array(await response.arrayBuffer()));
+  assert.equal(integrity, "sha384-" + hash.digest("base64"));
 });
 
 test("theme follows the OS until the user toggles between light and dark", async (t) => {

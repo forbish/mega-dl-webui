@@ -41,6 +41,8 @@ jobs:
       - run: npm ci
 
       - run: npm test
+        env:
+          PRESET_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
       - run: python3 -m unittest discover -s test
 
       - name: Exercise OCI transfer on handoff changes

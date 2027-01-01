@@ -15,7 +15,7 @@ To build and run with Docker Compose, use
 
 ## GlassKitPreset
 
-Renovate reads GlassKitPreset�s `cdn.json` and updates the versioned jsDelivr URL
+Renovate reads the GlassKitPreset release feed and updates the versioned jsDelivr URL
 and SHA-384 integrity value together in `public/index.html`. If your proxy sets
 a Content Security Policy, allow the exact stylesheet URL in `style-src-elem`
 when upgrading. Without CDN access the panels use solid theme colours.

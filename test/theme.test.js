@@ -1,20 +1,16 @@
 import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 test("the UI loads the pinned GlassKitPreset bundle once before local styles", () => {
   const html = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
-  const styles = [...html.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)];
-  assert.deepEqual(styles.map((match) => match[1]), [
-    "vendor/glasskit-preset.css",
-    "style.css",
-  ]);
-  const css = readFileSync(new URL("../public/vendor/glasskit-preset.css", import.meta.url));
-  assert.equal(
-    createHash("sha256").update(css).digest("hex"),
-    "9e84d98fb1af2240b7e5435e9f395f64ab5a7e990b42fdca5529138d7e099546",
-  );
+  const styles = html.match(/<link\s+rel="stylesheet"[^>]*>/g);
+  assert.equal(styles.length, 2);
+  assert.ok(styles[0].includes('href="https://cdn.jsdelivr.net/gh/forbish/GlassKitPreset@v1.0.1/dist/glasskit-preset.css"'));
+  assert.ok(styles[0].includes('integrity="sha384-u9WnVvTcvI5bMosV7WUTvQ9EM73J3kvPrzSLzIv8+v7MLd3of4tkbDWfVFAv6knz"'));
+  assert.match(styles[0], /crossorigin="anonymous"/);
+  assert.match(styles[0], /referrerpolicy="no-referrer"/);
+  assert.match(styles[1], /href="style\.css"/);
 });
 
 test("theme follows the OS until the user toggles between light and dark", async (t) => {

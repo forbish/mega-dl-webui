@@ -258,8 +258,10 @@ jobs:
 
   mirror:
     needs: [version, publish]
+    # A skipped requalify would otherwise skip the mirror even after a successful publish.
     if: >-
-      vars.DOCKERHUB_NAMESPACE != '' && needs.publish.result == 'success'
+      !cancelled() && needs.version.result == 'success' && needs.publish.result == 'success' &&
+      vars.DOCKERHUB_NAMESPACE != ''
     permissions:
       contents: read
       id-token: write

@@ -171,7 +171,7 @@ function renderDownloadCard(task) {
       : config.detail || "";
 
   const cancelHtml = config.canCancel
-    ? `<button class="dl-cancel" data-cancel="${escapeHtml(task.id)}" title="Cancel"><svg class="icon"><use href="#icon-x"/></svg></button>`
+    ? `<button class="dl-cancel glass-card--glow" data-cancel="${escapeHtml(task.id)}" title="Cancel"><svg class="icon"><use href="#icon-x"/></svg></button>`
     : "";
 
   const retryHtml = config.canRetry

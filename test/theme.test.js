@@ -6,8 +6,8 @@ test("the UI loads the pinned GlassKitPreset bundle once before local styles", (
   const html = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
   const styles = html.match(/<link\s+rel="stylesheet"[^>]*>/g);
   assert.equal(styles.length, 2);
-  assert.ok(styles[0].includes('href="https://cdn.jsdelivr.net/gh/forbish/GlassKitPreset@v1.0.1/dist/glasskit-preset.css"'));
-  assert.ok(styles[0].includes('integrity="sha384-u9WnVvTcvI5bMosV7WUTvQ9EM73J3kvPrzSLzIv8+v7MLd3of4tkbDWfVFAv6knz"'));
+  assert.ok(styles[0].includes('href="https://cdn.jsdelivr.net/gh/forbish/GlassKitPreset@v2.0.0/dist/glasskit-preset.css"'));
+  assert.ok(styles[0].includes('integrity="sha384-/bjfObRDYEIxwA7tFV+e7+pP0sJmrkKaLrBJDJwKKvDDBDPIHFc/YNC2XwYnmk1H"'));
   assert.match(styles[0], /crossorigin="anonymous"/);
   assert.match(styles[0], /referrerpolicy="no-referrer"/);
   assert.match(styles[1], /href="style\.css"/);

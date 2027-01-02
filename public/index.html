@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-glasskit-preset>
+<html class="glasskit-scrollbar" lang="en" data-glasskit-preset>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -7,8 +7,8 @@
     <link rel="icon" type="image/svg+xml" href="tray.svg" />
     <link
       rel="stylesheet"
-      href="https://cdn.jsdelivr.net/gh/forbish/GlassKitPreset@v1.0.1/dist/glasskit-preset.css"
-      integrity="sha384-u9WnVvTcvI5bMosV7WUTvQ9EM73J3kvPrzSLzIv8+v7MLd3of4tkbDWfVFAv6knz"
+      href="https://cdn.jsdelivr.net/gh/forbish/GlassKitPreset@v2.0.0/dist/glasskit-preset.css"
+      integrity="sha384-/bjfObRDYEIxwA7tFV+e7+pP0sJmrkKaLrBJDJwKKvDDBDPIHFc/YNC2XwYnmk1H"
       crossorigin="anonymous"
       referrerpolicy="no-referrer"
     />
@@ -124,21 +124,21 @@
     </svg>
 
     <header>
-      <div class="header-content">
+      <div class="header-content glass-card glass-card--glow">
         <h1>
           <img src="tray.svg" width="40" height="40" alt="" />
           MEGA Downloader
         </h1>
         <button
           id="theme-toggle"
-          class="glass-card glass-card--glow"
+          class="glass-pill glasskit-theme-switch"
           type="button"
           aria-label="Toggle theme"
         >
-          <svg class="icon theme-icon-sun" aria-hidden="true">
+          <svg class="icon sun" aria-hidden="true">
             <use href="#icon-sun" />
           </svg>
-          <svg class="icon theme-icon-moon" aria-hidden="true">
+          <svg class="icon moon" aria-hidden="true">
             <use href="#icon-moon" />
           </svg>
         </button>
@@ -150,13 +150,13 @@
         <form id="url-form">
           <div class="input-group glass-card glass-card--glow">
             <input
-              type="url"
+              class="glass-input" type="url"
               id="mega-url"
               placeholder="Paste a mega.nz link..."
               required
               autocomplete="off"
             />
-            <button type="submit" id="load-btn">
+            <button type="submit" id="load-btn" class="glass-btn glass-btn--auto glass-btn--sm glass-card--glow primary">
               <span class="btn-text">Load</span>
               <svg class="icon btn-spinner">
                 <use href="#icon-spinner" />
@@ -173,9 +173,9 @@
         <div class="browser-header">
           <h2 id="folder-name">Folder Name</h2>
           <div class="browser-actions">
-            <button id="select-all">Select All</button>
-            <button id="select-none">Select None</button>
-            <button id="download-selected" class="primary">
+            <button class="glass-btn glass-btn--auto glass-btn--sm glass-card--glow" id="select-all">Select All</button>
+            <button class="glass-btn glass-btn--auto glass-btn--sm glass-card--glow" id="select-none">Select None</button>
+            <button id="download-selected" class="glass-btn glass-btn--auto glass-btn--sm glass-card--glow primary">
               <svg class="icon">
                 <use href="#icon-download" />
               </svg>
@@ -183,7 +183,7 @@
             </button>
           </div>
         </div>
-        <div id="file-tree" class="file-tree"></div>
+        <div id="file-tree" class="file-tree glasskit-scrollbar"></div>
       </section>
 
       <section class="downloads-section glass-card glass-card--glow">
@@ -191,22 +191,22 @@
           <h2>Downloads</h2>
           <div class="downloads-header-actions">
             <label
-              class="verify-toggle"
+              class="glass-toggle"
               title="Verify file integrity after download using MEGA's MAC"
             >
-              <input type="checkbox" id="verify-downloads" />
-              <span class="toggle-track"></span>
-              Verify
+              <input type="checkbox" class="glass-toggle__input" role="switch" id="verify-downloads" />
+              <span class="glass-toggle__track"><span class="glass-toggle__thumb"></span></span>
+              <span class="glass-toggle__label">Verify</span>
             </label>
-            <button id="retry-all-failed" class="clear-btn hidden">
+            <button id="retry-all-failed" class="glass-btn glass-btn--auto glass-btn--sm glass-card--glow clear-btn hidden">
               Retry Failed
             </button>
-            <button id="clear-finished" class="clear-btn hidden">
+            <button id="clear-finished" class="glass-btn glass-btn--auto glass-btn--sm glass-card--glow clear-btn hidden">
               Clear Finished
             </button>
             <button
               id="pause-resume"
-              class="clear-btn hidden"
+              class="glass-btn glass-btn--auto glass-btn--sm glass-card--glow clear-btn hidden"
               title="Pause all downloads"
             >
               Pause
@@ -224,14 +224,13 @@
       </section>
     </main>
 
-    <footer class="signature glass-card glass-card--glow">
-      <a href="https://github.com/forbish">
+    <footer class="glasskit-signature glass-card glass-card--glow">
+      <a tabindex="0" href="https://github.com/forbish/mega-dl-webui">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M10.226 17.284c-2.965-.36-5.054-2.493-5.054-5.256 0-1.123.404-2.336 1.078-3.144-.292-.741-.247-2.314.09-2.965.898-.112 2.111.36 2.83 1.01.853-.269 1.752-.404 2.853-.404 1.1 0 1.999.135 2.807.382.696-.629 1.932-1.1 2.83-.988.315.606.36 2.179.067 2.942.72.854 1.101 2 1.101 3.167 0 2.763-2.089 4.852-5.098 5.234.763.494 1.28 1.572 1.28 2.807v2.336c0 .674.561 1.056 1.235.786 4.066-1.55 7.255-5.615 7.255-10.646C23.5 6.188 18.334 1 11.978 1 5.62 1 .5 6.188.5 12.545c0 4.986 3.167 9.12 7.435 10.669.606.225 1.19-.18 1.19-.786V20.63a2.9 2.9 0 0 1-1.078.224c-1.483 0-2.359-.808-2.987-2.313-.247-.607-.517-.966-1.034-1.033-.27-.023-.359-.135-.359-.27 0-.27.45-.471.898-.471.652 0 1.213.404 1.797 1.235.45.651.921.943 1.483.943.561 0 .92-.202 1.437-.719.382-.381.674-.718.944-.943"/>
         </svg>
-        @forbish
+        <span>forbish/mega-dl-webui <span id="app-version"></span></span>
       </a>
-      <span id="app-version"></span>
     </footer>
 
     <div id="toast-container" class="toast-container"></div>

@@ -15,7 +15,7 @@ To build and run with Docker Compose, use
 
 ## GlassKitPreset
 
-The browser loads [GlassKitPreset 1.0.1](https://cdn.jsdelivr.net/gh/forbish/GlassKitPreset@v1.0.1/dist/glasskit-preset.css)
+The browser loads [GlassKitPreset 2.0.0](https://cdn.jsdelivr.net/gh/forbish/GlassKitPreset@v2.0.0/dist/glasskit-preset.css)
 before the local styles. If you set a Content Security Policy, allow that exact URL
 in `style-src-elem`. Without CDN access the panels use solid theme colours.
 

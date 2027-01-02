@@ -150,13 +150,13 @@
         <form id="url-form">
           <div class="input-group glass-card glass-card--glow">
             <input
-              type="url"
+              class="glass-input" type="url"
               id="mega-url"
               placeholder="Paste a mega.nz link..."
               required
               autocomplete="off"
             />
-            <button type="submit" id="load-btn" class="glass-card--glow">
+            <button type="submit" id="load-btn" class="glass-btn glass-btn--auto glass-btn--sm glass-card--glow primary">
               <span class="btn-text">Load</span>
               <svg class="icon btn-spinner">
                 <use href="#icon-spinner" />
@@ -173,9 +173,9 @@
         <div class="browser-header">
           <h2 id="folder-name">Folder Name</h2>
           <div class="browser-actions">
-            <button id="select-all">Select All</button>
-            <button id="select-none">Select None</button>
-            <button id="download-selected" class="primary glass-card--glow">
+            <button class="glass-btn glass-btn--auto glass-btn--sm glass-card--glow" id="select-all">Select All</button>
+            <button class="glass-btn glass-btn--auto glass-btn--sm glass-card--glow" id="select-none">Select None</button>
+            <button id="download-selected" class="glass-btn glass-btn--auto glass-btn--sm glass-card--glow primary">
               <svg class="icon">
                 <use href="#icon-download" />
               </svg>
@@ -191,22 +191,22 @@
           <h2>Downloads</h2>
           <div class="downloads-header-actions">
             <label
-              class="verify-toggle"
+              class="glass-toggle"
               title="Verify file integrity after download using MEGA's MAC"
             >
-              <input type="checkbox" id="verify-downloads" />
-              <span class="toggle-track"></span>
-              Verify
+              <input type="checkbox" class="glass-toggle__input" role="switch" id="verify-downloads" />
+              <span class="glass-toggle__track"><span class="glass-toggle__thumb"></span></span>
+              <span class="glass-toggle__label">Verify</span>
             </label>
-            <button id="retry-all-failed" class="clear-btn hidden">
+            <button id="retry-all-failed" class="glass-btn glass-btn--auto glass-btn--sm glass-card--glow clear-btn hidden">
               Retry Failed
             </button>
-            <button id="clear-finished" class="clear-btn hidden">
+            <button id="clear-finished" class="glass-btn glass-btn--auto glass-btn--sm glass-card--glow clear-btn hidden">
               Clear Finished
             </button>
             <button
               id="pause-resume"
-              class="clear-btn hidden"
+              class="glass-btn glass-btn--auto glass-btn--sm glass-card--glow clear-btn hidden"
               title="Pause all downloads"
             >
               Pause

@@ -171,11 +171,11 @@ function renderDownloadCard(task) {
       : config.detail || "";
 
   const cancelHtml = config.canCancel
-    ? `<button class="dl-cancel glass-card--glow" data-cancel="${escapeHtml(task.id)}" title="Cancel"><svg class="icon"><use href="#icon-x"/></svg></button>`
+    ? `<button class="glass-btn glass-btn--auto glass-btn--sm glass-card--glow dl-cancel" data-cancel="${escapeHtml(task.id)}" title="Cancel"><svg class="icon"><use href="#icon-x"/></svg></button>`
     : "";
 
   const retryHtml = config.canRetry
-    ? `<button class="dl-retry" data-retry="${escapeHtml(task.id)}" title="Retry"><svg class="icon"><use href="#icon-download"/></svg></button>`
+    ? `<button class="glass-btn glass-btn--auto glass-btn--sm glass-card--glow dl-retry" data-retry="${escapeHtml(task.id)}" title="Retry"><svg class="icon"><use href="#icon-download"/></svg></button>`
     : "";
 
   const errorHtml =

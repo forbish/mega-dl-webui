@@ -13,12 +13,10 @@
   --text-primary: #201a35;
   --text-secondary: #403858;
   --accent: #a20c30;
-  --accent-hover: #840924;
   --accent-ink: #174d99;
   --transfer: #1767d3;
   --switch-on: #00875f;
   --button: #f5f6f7;
-  --button-hover: #e4e7eb;
   --focus: var(--accent-ink);
   --success: #215f43;
   --error: #a72b36;
@@ -28,9 +26,7 @@
   --control-border: #84758f;
   --shadow: #372c5d38;
   --glasskit-preset-tint: rgb(255 255 255 / 23%);
-  --tile: #ffffff69;
-  --radius: 13px;
-  --radius-sm: 7px;
+  --tile: rgb(255 255 255 / 14%);
   --font:
     -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial,
     sans-serif;
@@ -49,12 +45,10 @@
   --text-primary: #f6f1fc;
   --text-secondary: #dfd5f1;
   --accent: #ae1035;
-  --accent-hover: #920b29;
   --accent-ink: #b6d8ff;
   --transfer: #559fff;
   --switch-on: #00966e;
   --button: #363941;
-  --button-hover: #484c56;
   --focus: #a2cfff;
   --success: #91e8bb;
   --error: #ffabb3;
@@ -63,7 +57,7 @@
   --control-border: #9eaad0;
   --shadow: #05031285;
   --glasskit-preset-tint: rgb(22 22 22 / 27%);
-  --tile: #ffffff1a;
+  --tile: rgb(18 18 18 / 22%);
   --heading-shadow: #040615d9;
   --paused-ink: #ffc169;
   --skipped-ink: #ffe278;
@@ -200,7 +194,8 @@ main {
 
 .input-group {
   display: flex;
-  border-radius: 17px;
+  align-items: center;
+  gap: 8px;
   padding: 7px;
   overflow: hidden;
 }
@@ -212,43 +207,62 @@ main {
 
 #mega-url {
   flex: 1;
-  border: none;
-  padding: 14px 16px;
-  font-size: 1rem;
-  font-family: var(--font);
-  background: transparent;
-  color: var(--text-primary);
-  outline: none;
   min-width: 0;
+  font-size: 1rem;
+  color: var(--text-primary);
 }
 
 #mega-url::placeholder {
   color: var(--text-secondary);
 }
 
-#load-btn {
-  border: none;
-  border-radius: var(--radius-sm);
-  background: var(--accent);
-  color: #fff;
-  padding: 14px 24px;
-  font-size: 1rem;
-  font-weight: 600;
-  font-family: var(--font);
-  cursor: pointer;
-  transition: background 0.15s;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  white-space: nowrap;
+@layer fallback {
+  .glass-card,
+  .glass-btn,
+  .glass-input {
+    border-radius: 20px;
+  }
+  .glass-btn,
+  .glass-input {
+    padding: 6px 12px;
+    min-height: 36px;
+    border: 1px solid var(--control-border);
+    background: var(--button);
+    color: var(--text-primary);
+  }
+  .glass-btn.primary {
+    background: color-mix(in srgb, var(--accent) 30%, var(--bg-secondary));
+  }
+  .glass-toggle {
+    display: inline-flex;
+    gap: 6px;
+  }
 }
 
-#load-btn:hover:not(:disabled) {
-  background: var(--accent-hover);
+.glass-btn {
+  color: var(--text-primary);
 }
-
-#load-btn:disabled {
-  opacity: 0.7;
+.glass-btn.primary {
+  --glasskit-preset-tint: color-mix(in srgb, var(--accent) 30%, transparent);
+}
+.dl-cancel {
+  --glasskit-preset-tint: rgb(244 65 40 / 24%);
+}
+.dl-cancel,
+.dl-retry {
+  flex: none;
+  width: 36px;
+  padding: 0;
+}
+.glass-btn:not(:disabled):hover {
+  outline: 1px solid currentColor;
+}
+.glass-btn:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.glass-btn:disabled {
+  opacity: 0.6;
   cursor: not-allowed;
 }
 
@@ -268,7 +282,6 @@ main {
 /* File Browser */
 
 .file-browser {
-  border-radius: 23px;
   margin-bottom: 24px;
   overflow: hidden;
   transition:
@@ -303,40 +316,6 @@ main {
   display: flex;
   gap: 8px;
   flex-shrink: 0;
-}
-
-.browser-actions button,
-.clear-btn {
-  border: 1px solid var(--border);
-  background: var(--button);
-  font-weight: 600;
-  color: var(--text-primary);
-  padding: 6px 14px;
-  font-size: 0.85rem;
-  font-family: var(--font);
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-  transition: background 0.15s;
-  white-space: nowrap;
-}
-
-.browser-actions button:hover,
-.clear-btn:hover {
-  background: var(--button-hover);
-}
-
-.browser-actions button.primary {
-  background: var(--accent);
-  color: #fff;
-  border-color: var(--accent);
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.browser-actions button.primary:hover {
-  background: var(--accent-hover);
-  border-color: var(--accent-hover);
 }
 
 /* File Tree */
@@ -464,7 +443,6 @@ main {
 
 .downloads-section {
   margin-top: 8px;
-  border-radius: 23px;
   padding: 22px;
 }
 
@@ -483,69 +461,15 @@ main {
   gap: 8px;
 }
 
-.verify-toggle {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 0.8rem;
+.glass-toggle {
+  --gl-toggle-track-bg-checked: var(--switch-on);
   color: var(--text-secondary);
-  cursor: pointer;
-  user-select: none;
-}
-
-.verify-toggle input[type="checkbox"] {
-  position: absolute;
-  opacity: 0;
-  width: 0;
-  height: 0;
-}
-
-.toggle-track {
-  width: 36px;
-  height: 20px;
-  background: var(--control-border);
-  border-radius: 10px;
-  position: relative;
-  cursor: pointer;
-  transition: background 0.2s;
-  flex-shrink: 0;
-}
-
-.toggle-track::after {
-  content: "";
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 16px;
-  height: 16px;
-  background: #fff;
-  border-radius: 50%;
-  transition: transform 0.2s;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
-}
-
-.verify-toggle input[type="checkbox"]:checked + .toggle-track {
-  background: var(--switch-on);
-}
-
-.verify-toggle input[type="checkbox"]:checked + .toggle-track::after {
-  transform: translateX(16px);
-}
-
-.verify-toggle input[type="checkbox"]:focus-visible + .toggle-track {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
 }
 
 .downloads-header h2 {
   font-size: 1.23rem;
   letter-spacing: -0.025em;
   font-weight: 600;
-}
-
-.clear-btn {
-  padding: 5px 10px;
-  font-size: 0.8rem;
 }
 
 .clear-btn.hidden {
@@ -574,15 +498,9 @@ main {
 
 /* Download Card */
 
-[data-theme="dark"] .dl-card {
-  /* Keep status text legible over the bright edge of the parent panel. */
-  --glasskit-preset-tint: rgb(18 18 18 / 72%);
-}
-
 .dl-card {
   --glasskit-preset-tint: var(--tile);
   border-color: var(--border);
-  border-radius: var(--radius);
   padding: 14px 16px;
   transition:
     background 0.2s,
@@ -610,26 +528,6 @@ main {
 .dl-card.status-cancelled .dl-name {
   text-decoration: line-through;
   color: var(--text-secondary);
-}
-
-.dl-cancel {
-  background: none;
-  border: none;
-  color: var(--text-secondary);
-  cursor: pointer;
-  padding: 4px;
-  border-radius: 4px;
-  display: flex;
-  align-items: center;
-  transition:
-    color 0.15s,
-    background 0.15s;
-  flex-shrink: 0;
-}
-
-.dl-cancel:hover {
-  color: var(--error);
-  background: var(--bg-tertiary);
 }
 
 .dl-progress-bar {
@@ -731,26 +629,6 @@ main {
   margin-bottom: 12px;
 }
 
-.dl-retry {
-  background: none;
-  border: none;
-  color: var(--accent-ink);
-  cursor: pointer;
-  padding: 4px;
-  border-radius: 4px;
-  display: flex;
-  align-items: center;
-  transition:
-    color 0.15s,
-    background 0.15s;
-  flex-shrink: 0;
-}
-
-.dl-retry:hover {
-  color: var(--text-primary);
-  background: var(--bg-tertiary);
-}
-
 /* Toast */
 
 .toast-container {
@@ -829,8 +707,7 @@ main {
 }
 
 @media (forced-colors: active) {
-  .tree-checkbox,
-  .verify-toggle input[type="checkbox"] {
+  .tree-checkbox {
     appearance: auto;
     position: static;
     opacity: 1;
@@ -838,7 +715,6 @@ main {
     height: 20px;
   }
 
-  .toggle-track,
   .tree-checkbox::after {
     display: none;
   }
@@ -881,58 +757,6 @@ main {
   }
 }
 
-:root {
-  --cancel: #842600;
-  --cancel-bg: #ffe1d1;
-}
-:root[data-theme="dark"] {
-  --cancel: #ffdbc5;
-  --cancel-bg: #5b210f;
-}
-#load-btn,
-.browser-actions button.primary,
-.dl-cancel {
-  position: relative;
-  --glasskit-preset-tint: var(--accent);
-  background-color: var(--glasskit-preset-tint);
-}
-#load-btn:hover:not(:disabled),
-.browser-actions button.primary:hover:not(:disabled) {
-  --glasskit-preset-tint: var(--accent-hover);
-}
-#load-btn:disabled,
-.browser-actions button.primary:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-.dl-cancel,
-.dl-cancel:hover {
-  --glasskit-preset-tint: var(--cancel-bg);
-  color: var(--cancel);
-  background-color: var(--glasskit-preset-tint);
-  min-height: 36px;
-  min-width: 36px;
-  justify-content: center;
-}
-.dl-cancel:hover {
-  outline: 1px solid currentColor;
-}
-button:focus-visible {
-  outline: 3px solid var(--focus);
-  outline-offset: 2px;
-}
-@supports (color: color-mix(in srgb, red, blue)) {
-  #load-btn:not(:hover),
-  .browser-actions button.primary:not(:hover) {
-    --glasskit-preset-tint: color-mix(in srgb, var(--accent) 96%, transparent);
-  }
-}
-@media (forced-colors: active) {
-  button:focus-visible {
-    outline-color: Highlight;
-  }
-}
-
 /* Responsive */
 
 @media (max-width: 640px) {
@@ -955,14 +779,6 @@ button:focus-visible {
 
   .dl-card {
     padding: 11px 12px;
-  }
-
-  #mega-url {
-    padding: 10px;
-  }
-
-  #load-btn {
-    padding: 10px 14px;
   }
 
   .browser-header {

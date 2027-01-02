@@ -124,13 +124,14 @@ header {
   position: sticky;
   top: 0;
   z-index: 2;
-  background: linear-gradient(180deg, var(--bg-primary), transparent);
+  width: 100%;
+  max-width: 990px;
+  margin: 0 auto;
+  padding: 20px 20px 0;
 }
 
 .header-content {
-  max-width: 990px;
-  margin: 0 auto;
-  padding: 34px 20px 12px;
+  padding: 16px 20px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -760,8 +761,16 @@ main {
 /* Responsive */
 
 @media (max-width: 640px) {
+  header {
+    padding: 14px 14px 0;
+  }
+
   .header-content {
-    padding: 22px 14px 4px;
+    padding: 10px 12px;
+  }
+
+  .header-content h1 {
+    gap: 8px;
   }
 
   main {

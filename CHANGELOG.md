@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.10]
+
+- Refresh the header, download controls and wallpapers with GlassKitPreset 2. The footer now links to the repository and shows the app version.
+- Use the new versioned stylesheet URL in any restrictive proxy policy. Panels and controls remain usable when the CDN is unavailable.
+
 ## [1.2.9]
 
 - Load GlassKitPreset from jsDelivr with integrity verification. Panels use solid colours if the stylesheet is blocked or unavailable.

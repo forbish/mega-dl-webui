@@ -201,11 +201,6 @@ main {
   overflow: hidden;
 }
 
-.input-group:focus-within {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
-}
-
 #mega-url {
   flex: 1;
   min-width: 0;
@@ -242,6 +237,9 @@ main {
 
 .glass-btn {
   color: var(--text-primary);
+  border: 1px solid var(--gl-border-medium, var(--control-border));
+  box-shadow: var(--gl-shadow-btn), var(--gl-inset-strong);
+  transition-property: background-color, border-color, box-shadow, transform;
 }
 .glass-btn.primary {
   --glasskit-preset-tint: color-mix(in srgb, var(--accent) 30%, transparent);
@@ -255,8 +253,16 @@ main {
   width: 36px;
   padding: 0;
 }
-.glass-btn:not(:disabled):hover {
-  outline: 1px solid currentColor;
+.glass-btn:enabled:hover {
+  border-color: currentColor;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .glass-btn:enabled:hover {
+    transform: translateY(-1px);
+  }
+  .glass-btn:enabled:active {
+    transform: translateY(1px);
+  }
 }
 .glass-btn:focus-visible {
   outline: 2px solid var(--focus);
@@ -464,7 +470,10 @@ main {
 
 .glass-toggle {
   --gl-toggle-track-bg-checked: var(--switch-on);
-  color: var(--text-secondary);
+}
+
+.glass-toggle__label {
+  color: var(--text-primary);
 }
 
 .downloads-header h2 {
